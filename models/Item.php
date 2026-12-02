@@ -12,6 +12,29 @@ class Item
 		return ($output->toBool() && is_object($output->data) && !empty($output->data->item_srl)) ? $output->data : null;
 	}
 
+	public static function extUrl(?object $item): string
+	{
+		if (!$item || (Base::config()->item_ext_link ?? 'N') !== 'Y')
+		{
+			return '';
+		}
+		if (!Seller::isOperator((int)($item->seller_srl ?? 0)))
+		{
+			return '';
+		}
+		return self::cleanExtUrl((string)($item->ext_url ?? ''));
+	}
+
+	public static function cleanExtUrl(string $url): string
+	{
+		$url = trim($url);
+		if ($url === '' || mb_strlen($url) > 500 || !preg_match('#^https?://[^\s/]+#i', $url) || preg_match('/[\s"\'<>]/', $url))
+		{
+			return '';
+		}
+		return $url;
+	}
+
 	public static function getOptions(int $item_srl, bool $active_only = false): array
 	{
 		$output = executeQuery('commerce.getOptionsByItem', (object)['item_srl' => $item_srl]);

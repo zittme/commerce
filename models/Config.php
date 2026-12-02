@@ -115,6 +115,10 @@ class Config
 
 
 		'auto_confirm_days' => 0,
+		'review_remind' => 'N',
+		'review_remind_since' => 0,
+		'item_ext_link' => 'N',
+		'zone_fee_each_seller' => 'N',
 
 		'currencies' => [],
 

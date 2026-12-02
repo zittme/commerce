@@ -236,6 +236,13 @@
 					<input type="text" name="item_code" placeholder="{{ lang('commerce.admin_item_edit_144') }}" value="{{ $ie_form->item_code ?? '' }}" style="width:100%" />
 					<span class="ie-help">{{ lang('commerce.admin_item_edit_17') }}</span>
 				</div>
+				@if (!$ie_seller && ($shop_config->item_ext_link ?? 'N') === 'Y')
+				<div style="grid-column:1/-1">
+					<label>{{ lang('commerce.ie_ext_url') }}</label>
+					<input type="url" name="ext_url" maxlength="500" placeholder="https://" value="{{ $ie_form->ext_url ?? '' }}" style="width:100%" />
+					<span class="ie-help">{{ lang('commerce.ie_ext_url_help') }}@if ((int)($ie_form->ext_clicks ?? 0) > 0) {{ sprintf(lang('commerce.ie_ext_clicks'), number_format((int)$ie_form->ext_clicks)) }}@endif</span>
+				</div>
+				@endif
 				<div style="grid-column:1/-1">
 					<label>{{ lang('commerce.adm_attrs') }}</label>
 					@php

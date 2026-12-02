@@ -87,6 +87,9 @@ class Install extends Base
 		['commerce_seller', 'suspend_until', 'char', 14],
 		['commerce_timesale_item', 'tiers', 'text', null],
 		['commerce_timesale_item', 'show_buyers', 'char', 1],
+		['commerce_item', 'ext_url', 'varchar', 500],
+		['commerce_item', 'ext_clicks', 'int', null],
+		['commerce_order_seller', 'review_reminded', 'char', 1],
 	];
 
 	public const ADDED_INDEXES = [
@@ -103,6 +106,7 @@ class Install extends Base
 	public const LATE_TABLES = ['commerce_brand', 'commerce_staff', 'commerce_audit', 'commerce_timesale', 'commerce_timesale_item', 'commerce_pin', 'commerce_settlement', 'commerce_seller_category', 'commerce_settlement_adjust', 'commerce_seller_shopid', 'commerce_seller_staff', 'commerce_recent_view'];
 
 	public const ZERO_DEFAULT_COLUMNS = [
+		['commerce_item', 'ext_clicks'],
 		['commerce_seller', 'ship_fee'],
 		['commerce_seller', 'free_ship_over'],
 		['commerce_order_item', 'seller_srl'],
@@ -127,6 +131,7 @@ class Install extends Base
 	];
 
 	public const N_DEFAULT_COLUMNS = [
+		['commerce_order_seller', 'review_reminded'],
 		['commerce_item', 'is_pin'],
 		['commerce_item', 'hidden_by_market'],
 		['commerce_item', 'hidden_by_suspend'],

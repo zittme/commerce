@@ -164,9 +164,15 @@ if (!function_exists('shop_timesale_badge'))
 		{
 			$loaded = true;
 			\Context::addHtmlFooter('<style>.shp-ts{display:inline-flex;align-items:center;gap:5px;margin-top:6px;padding:3px 8px;border-radius:4px;background:#b3261e;color:#fff;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.4}.shp-ts.is-soon{background:#26345c}.shp-ts.is-done{background:#8b95a1}.shp-ts small{font-weight:500;opacity:.9}.shp-ts-box{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin:10px 0 14px;padding:12px 14px;border-radius:8px;background:#fdecea;color:#8c1d18;font-size:14px}.shp-ts-box b{font-size:18px;font-variant-numeric:tabular-nums}.shp-ts-box.is-soon{background:#eef1f8;color:#26345c}.shp-ts-bar{flex-basis:100%;height:6px;border-radius:3px;background:rgba(0,0,0,.08);overflow:hidden}.shp-ts-bar i{display:block;height:100%;background:currentColor}</style>'
-				. '<script>(function(){function f(s){s=Math.max(0,Math.floor(s));var d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60),x=s%60;var t=(h<10?"0":"")+h+":"+(m<10?"0":"")+m+":"+(x<10?"0":"")+x;return d>0?d+"' . lang('commerce.ts_day') . ' "+t:t}function tick(){var now=Date.now()/1000;document.querySelectorAll("[data-ts-end]").forEach(function(el){var left=+el.getAttribute("data-ts-end")-now;var b=el.querySelector("[data-ts-clock]");if(b)b.textContent=f(left);if(left<=0&&!el.classList.contains("is-done")){el.classList.add("is-done");if(b)b.textContent="' . lang('commerce.ts_ended') . '";}});}tick();setInterval(tick,1000);})();</script>');
+				. '<script>(function(){function f(s){s=Math.max(0,Math.floor(s));var d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60),x=s%60;var t=(h<10?"0":"")+h+":"+(m<10?"0":"")+m+":"+(x<10?"0":"")+x;return d>0?d+"' . lang('commerce.ts_day') . ' "+t:t}function tick(){var now=Date.now()/1000;document.querySelectorAll("[data-ts-end]").forEach(function(el){var end=+el.getAttribute("data-ts-end"),next=+(el.getAttribute("data-ts-next")||0),b=el.querySelector("[data-ts-clock]"),lb=el.querySelector("[data-ts-label]");if(end-now>0){if(b)b.textContent=f(end-now);return;}if(next-now>0){el.classList.remove("is-done");el.classList.add("is-soon");if(lb)lb.textContent=' . json_encode(lang('commerce.ts_starts_in')) . ';if(b)b.textContent=f(next-now);return;}if(!el.classList.contains("is-done")){el.classList.remove("is-soon");el.classList.add("is-done");if(lb)lb.textContent="";if(b)b.textContent=' . json_encode(lang('commerce.ts_ended')) . ';}});}tick();setInterval(tick,1000);})();</script>');
 		}
 		$left = ($ts ?: $info)->left;
+		$next_attr = '';
+		if ($ts && (int)$ts->ends_at > 0)
+		{
+			$next = \Zittme\Modules\Commerce\Models\Timesale::nextStart($ts, (int)$ts->ends_at);
+			$next_attr = $next > 0 ? ' data-ts-next="' . $next . '"' : '';
+		}
 		$qty = $left > 0 ? ' <small>' . sprintf(lang('commerce.ts_left_qty'), number_format($left)) . '</small>' : '';
 		if ($ts && ($ts->show_buyers ?? 'N') === 'Y' && (int)$ts->buyers > 0)
 		{
@@ -199,9 +205,9 @@ if (!function_exists('shop_timesale_badge'))
 						$group .= '<span>' . escape(lang('commerce.ts_tier_top')) . '</span>';
 					}
 				}
-				return '<div class="shp-ts-box" data-ts-end="' . (int)$ts->ends_at . '"><span>' . escape(lang('commerce.ts_label')) . ' · ' . escape((string)$ts->title) . '</span><span>' . escape(lang('commerce.ts_ends_in')) . ' <b data-ts-clock></b></span>' . ($left > 0 ? '<span>' . sprintf(lang('commerce.ts_left_qty'), number_format($left)) . '</span>' : '') . ($ts->per_member > 0 ? '<span>' . sprintf(lang('commerce.ts_per_member_note'), (int)$ts->per_member) . '</span>' : '') . $group . $bar . '</div>';
+				return '<div class="shp-ts-box" data-ts-end="' . (int)$ts->ends_at . '"' . $next_attr . '><span>' . escape(lang('commerce.ts_label')) . ' · ' . escape((string)$ts->title) . '</span><span><span data-ts-label>' . escape(lang('commerce.ts_ends_in')) . '</span> <b data-ts-clock></b></span>' . ($left > 0 ? '<span>' . sprintf(lang('commerce.ts_left_qty'), number_format($left)) . '</span>' : '') . ($ts->per_member > 0 ? '<span>' . sprintf(lang('commerce.ts_per_member_note'), (int)$ts->per_member) . '</span>' : '') . $group . $bar . '</div>';
 			}
-			return '<span class="shp-ts" data-ts-end="' . (int)$ts->ends_at . '">' . escape(lang('commerce.ts_label')) . ' <span data-ts-clock></span>' . $qty . '</span>';
+			return '<span class="shp-ts" data-ts-end="' . (int)$ts->ends_at . '"' . $next_attr . '>' . escape(lang('commerce.ts_label')) . ' <span data-ts-label></span> <span data-ts-clock></span>' . $qty . '</span>';
 		}
 		if ($info->starts_at > 0 && $info->starts_at - time() < 86400 * 2)
 		{

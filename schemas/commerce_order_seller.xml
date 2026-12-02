@@ -18,5 +18,6 @@
 	<column name="settle_status" type="varchar" size="10" notnull="notnull" default="none" />
 	<column name="settle_date" type="char" size="14" />
 	<column name="settlement_srl" type="bigint" notnull="notnull" default="0" index="idx_settlement_srl" />
+	<column name="review_reminded" type="char" size="1" notnull="notnull" default="N" />
 	<column name="regdate" type="char" size="14" />
 </table>

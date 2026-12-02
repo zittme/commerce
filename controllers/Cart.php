@@ -12,7 +12,7 @@ class Cart extends Base
 		$item_srl = (int)\Context::get('item_srl');
 
 		$item = ItemModel::get($item_srl);
-		if (!$item || !ItemModel::isPurchasable($item))
+		if (!$item || !ItemModel::isPurchasable($item) || ItemModel::extUrl($item) !== '')
 		{
 			return new \BaseObject(-1, 'msg_shop_no_item');
 		}

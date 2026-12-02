@@ -794,6 +794,7 @@ class Front extends Base
 			\Zittme\Modules\Commerce\Models\ApplyForm::filterPublic($item_seller, $is_admin);
 		}
 		\Context::set('item_seller', $item_seller);
+		\Context::set('item_ext_url', ItemModel::extUrl($item) !== '' ? getUrl('', 'mid', (string)($this->module_info->mid ?? ''), 'act', 'procCommerceExtLink', 'item_srl', $item_srl) : '');
 		\Zittme\Modules\Commerce\Models\Delivery::attach([$item]);
 		\Zittme\Modules\Commerce\Models\RecentView::add($item_srl);
 		$this->setItemSeo($item);
@@ -1693,6 +1694,25 @@ class Front extends Base
 		}
 		$this->setTemplatePath($skin_path);
 		$this->setTemplateFile('seller_apply');
+	}
+
+	public function procCommerceExtLink()
+	{
+		$item_srl = (int)\Context::get('item_srl');
+		$item = $item_srl > 0 ? ItemModel::get($item_srl) : null;
+		$url = $item ? ItemModel::extUrl($item) : '';
+		if ($url === '')
+		{
+			throw new \Zittme\Framework\Exceptions\TargetNotFound;
+		}
+		$seen = (array)($_SESSION['commerce_ext_clicked'] ?? []);
+		if (!isset($seen[$item_srl]) && !isCrawler())
+		{
+			$seen[$item_srl] = 1;
+			$_SESSION['commerce_ext_clicked'] = $seen;
+			\Zittme\Framework\DB::getInstance()->query('UPDATE commerce_item SET ext_clicks = ext_clicks + 1 WHERE item_srl = ?', [$item_srl]);
+		}
+		$this->setRedirectUrl($url);
 	}
 
 	public function procCommerceSellerApply()

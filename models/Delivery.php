@@ -448,6 +448,11 @@ class Delivery
 		return $out;
 	}
 
+	public static function zoneFeeEachSeller(): bool
+	{
+		return Seller::isOpen() && (Config::getConfig()->zone_fee_each_seller ?? 'N') === 'Y';
+	}
+
 	public static function zoneFees(array $entries, string $zipcode, string $address1, string $country, string $state, string $city, int $listed_total): object
 	{
 		$out = (object)['shop' => 0, 'sellers' => [], 'total' => 0];
@@ -457,10 +462,18 @@ class Delivery
 			return $out;
 		}
 		$shop_needed = false;
+		$each = self::zoneFeeEachSeller();
 		foreach (array_keys(self::parcelGroups($entries)) as $seller_srl)
 		{
 			$own = self::zoneFeeFor((int)$seller_srl, $zone_index);
-			if ($own === null)
+			if ($own === null && $each && !Seller::isOperator((int)$seller_srl))
+			{
+				if ($shop_fee > 0)
+				{
+					$out->sellers[(int)$seller_srl] = $shop_fee;
+				}
+			}
+			elseif ($own === null)
 			{
 				$shop_needed = true;
 			}
@@ -483,7 +496,8 @@ class Delivery
 		$zones = json_decode((string)(Config::getConfig()->ship_extra_zones ?? '[]'), true);
 		$zones = is_array($zones) ? array_values($zones) : [];
 		$sellers = array_keys(self::parcelGroups($entries));
-		$overridden = false;
+		$each = self::zoneFeeEachSeller();
+		$overridden = $each && count($sellers) > 1;
 		foreach ($sellers as $seller_srl)
 		{
 			foreach (array_keys($zones) as $zone_index)
@@ -504,10 +518,15 @@ class Delivery
 			$zone = (array)$zone;
 			$shop_needed = false;
 			$sum = 0;
+			$shop_zone_fee = Cart::zoneFee($zone, $listed_total);
 			foreach ($sellers as $seller_srl)
 			{
 				$own = self::zoneFeeFor((int)$seller_srl, (int)$zone_index);
-				if ($own === null)
+				if ($own === null && $each && !Seller::isOperator((int)$seller_srl))
+				{
+					$sum += $shop_zone_fee;
+				}
+				elseif ($own === null)
 				{
 					$shop_needed = true;
 				}
@@ -516,7 +535,7 @@ class Delivery
 					$sum += $own;
 				}
 			}
-			$zone['fee'] = ($shop_needed ? Cart::zoneFee($zone, $listed_total) : 0) + $sum;
+			$zone['fee'] = ($shop_needed ? $shop_zone_fee : 0) + $sum;
 			$zone['tiers'] = [];
 			$zones[$zone_index] = $zone;
 		}

@@ -22,6 +22,7 @@
 		<action name="dispCommerceGrades" class="Controllers\Front" />
 		<action name="dispCommerceSellerApply" class="Controllers\Front" />
 		<action name="procCommerceSellerApply" class="Controllers\Front" standalone="true" />
+		<action name="procCommerceExtLink" class="Controllers\Front" method="GET" standalone="true" />
 
 		<action name="procCommerceReviewInsert" class="Controllers\Review" standalone="true" />
 		<action name="procCommerceReviewUpload" class="Controllers\Review" standalone="true" />

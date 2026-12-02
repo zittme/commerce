@@ -63,6 +63,7 @@ class Trigger extends Base
 
 	public function triggerMidConflict($oModule)
 	{
+		\Zittme\Modules\Commerce\Models\ReviewRemind::tick();
 		try
 		{
 			$act = is_object($oModule) ? (string)($oModule->act ?? '') : '';
