@@ -1,0 +1,10 @@
+<table name="commerce_cfdi_profile">
+	<column name="member_srl" type="bigint" notnull="notnull" primarykey="primarykey" />
+	<column name="rfc" type="varchar" size="13" notnull="notnull" />
+	<column name="legal_name" type="varchar" size="254" notnull="notnull" />
+	<column name="tax_regime" type="varchar" size="3" notnull="notnull" />
+	<column name="cfdi_use" type="varchar" size="4" notnull="notnull" />
+	<column name="zipcode" type="varchar" size="5" notnull="notnull" />
+	<column name="email" type="varchar" size="120" />
+	<column name="last_update" type="char" size="14" />
+</table>

@@ -109,6 +109,17 @@ class Order extends Base
 			return new \BaseObject(-1, 'msg_shop_state_required');
 		}
 
+		$cfdi_data = null;
+		if (\Context::get('cfdi_request') === 'Y' && \Zittme\Modules\Commerce\Models\Cfdi::enabled())
+		{
+			$cfdi_data = \Zittme\Modules\Commerce\Models\Cfdi::fromInput();
+			$cfdi_error = \Zittme\Modules\Commerce\Models\Cfdi::validate($cfdi_data);
+			if ($cfdi_error !== '')
+			{
+				return new \BaseObject(-1, lang('commerce.' . $cfdi_error));
+			}
+		}
+
 		$ship_zip = (string)\Context::get('zipcode');
 		$ship_addr = (string)\Context::get('address1');
 		$ship_country = self::filterCountry((string)\Context::get('country'));
@@ -139,7 +150,7 @@ class Order extends Base
 			$delivery_fee = CartModel::calcShipFee($resolved);
 			if (!$pin_only)
 			{
-				$zone_fees = \Zittme\Modules\Commerce\Models\Delivery::zoneFees($entries, $ship_zip, $ship_addr, $ship_country, (string)\Context::get('state'), (string)\Context::get('city'), (int)($resolved->item_total_listed ?? $item_total));
+				$zone_fees = \Zittme\Modules\Commerce\Models\Delivery::zoneFees($entries, $ship_zip, $ship_addr, $ship_country, (string)\Context::get('state'), (string)\Context::get('city'), (int)($resolved->item_total_listed ?? $item_total), \Zittme\Modules\Commerce\Models\Weight::orderGrams($entries));
 				$delivery_fee += $zone_fees->total;
 			}
 		}
@@ -357,6 +368,15 @@ class Order extends Base
 				CreditModel::add($member_srl, $credit_used, 'refund', $order_srl, 'order insert failed');
 			}
 			return $output;
+		}
+		\Zittme\Modules\Commerce\Models\ReviewRemind::recordLang($order_srl);
+		if ($cfdi_data)
+		{
+			\Zittme\Modules\Commerce\Models\Cfdi::request($order_srl, $member_srl, $cfdi_data);
+			if ($member_srl > 0)
+			{
+				\Zittme\Modules\Commerce\Models\Cfdi::saveProfile($member_srl, $cfdi_data);
+			}
 		}
 
 		$bundles = self::buildBundles($entries, $seller, $item_total, $delivery_fee, $discount_total, $payment_price, $order_currency !== $base_currency ? $order_currency : '', $ship_quick ? null : $zone_fees->sellers);
@@ -646,6 +666,69 @@ class Order extends Base
 			return $output;
 		}
 		$this->add('address_srl', $address_srl);
+	}
+
+	public function procCommerceCfdiRequest()
+	{
+		if (!\Zittme\Modules\Commerce\Models\Cfdi::enabled())
+		{
+			return new \BaseObject(-1, 'msg_invalid_request');
+		}
+		$code = trim((string)\Context::get('order_code'));
+		$order = $code !== '' ? OrderModel::getByCode($code) : null;
+		if (!$order)
+		{
+			return new \BaseObject(-1, 'msg_shop_order_not_found');
+		}
+		$logged_info = \Context::get('logged_info');
+		$member_srl = ($logged_info && $logged_info->member_srl) ? (int)$logged_info->member_srl : 0;
+		if ($member_srl <= 0 || $member_srl !== (int)$order->member_srl)
+		{
+			return new \BaseObject(-1, 'msg_shop_not_yours');
+		}
+		if ($order->status !== self::ORDER_PAID)
+		{
+			return new \BaseObject(-1, lang('commerce.cfdi_err_order'));
+		}
+		$data = \Zittme\Modules\Commerce\Models\Cfdi::fromInput();
+		$error = \Zittme\Modules\Commerce\Models\Cfdi::validate($data);
+		if ($error !== '')
+		{
+			return new \BaseObject(-1, lang('commerce.' . $error));
+		}
+		if (!\Zittme\Modules\Commerce\Models\Cfdi::request((int)$order->order_srl, $member_srl, $data))
+		{
+			return new \BaseObject(-1, lang('commerce.cfdi_err_exists'));
+		}
+		\Zittme\Modules\Commerce\Models\Cfdi::saveProfile($member_srl, $data);
+		$this->setMessage(lang('commerce.cfdi_msg_requested'));
+		$this->setRedirectUrl(\Context::get('success_return_url') ?: getNotEncodedUrl('', 'mid', \Context::get('mid'), 'act', 'dispCommerceOrderResult', 'code', $order->order_code));
+	}
+
+	public function procCommerceCfdiProfile()
+	{
+		$logged_info = \Context::get('logged_info');
+		$member_srl = ($logged_info && $logged_info->member_srl) ? (int)$logged_info->member_srl : 0;
+		if ($member_srl <= 0 || !\Zittme\Modules\Commerce\Models\Cfdi::enabled())
+		{
+			return new \BaseObject(-1, 'msg_invalid_request');
+		}
+		if (\Context::get('cfdi_delete') === 'Y')
+		{
+			\Zittme\Modules\Commerce\Models\Cfdi::deleteProfile($member_srl);
+		}
+		else
+		{
+			$data = \Zittme\Modules\Commerce\Models\Cfdi::fromInput();
+			$error = \Zittme\Modules\Commerce\Models\Cfdi::validate($data);
+			if ($error !== '')
+			{
+				return new \BaseObject(-1, lang('commerce.' . $error));
+			}
+			\Zittme\Modules\Commerce\Models\Cfdi::saveProfile($member_srl, $data);
+		}
+		$this->setMessage('success_updated');
+		$this->setRedirectUrl(\Context::get('success_return_url') ?: getNotEncodedUrl('', 'mid', \Context::get('mid'), 'act', 'dispCommerceMyOrders'));
 	}
 
 	public function procCommerceConfirmPurchase()

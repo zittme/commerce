@@ -246,8 +246,13 @@ class Cart
 		return self::extraShipZone($zipcode, $address1, $country, $state, $city, $item_total)[1];
 	}
 
-	public static function zoneFee(array $zone, int $item_total): int
+	public static function zoneFee(array $zone, int $item_total, int $weight = -1): int
 	{
+		$by_weight = Weight::tierFee($zone, $weight);
+		if ($by_weight !== null)
+		{
+			return max(self::zoneFee($zone, $item_total), $by_weight);
+		}
 		$fee = (int)($zone['fee'] ?? 0);
 		$matched_from = -1;
 		foreach (is_array($zone['tiers'] ?? null) ? $zone['tiers'] : [] as $tier)
@@ -263,7 +268,7 @@ class Cart
 		return $fee;
 	}
 
-	public static function extraShipZone(string $zipcode, string $address1 = '', string $country = 'KR', string $state = '', string $city = '', int $item_total = 0): array
+	public static function extraShipZone(string $zipcode, string $address1 = '', string $country = 'KR', string $state = '', string $city = '', int $item_total = 0, int $weight = -1): array
 	{
 		if ((Base::config()->ship_fee_mode ?? 'zone') === 'flat')
 		{
@@ -283,22 +288,13 @@ class Cart
 			$zone = (array)$zone;
 			$fee = (int)($zone['fee'] ?? 0);
 			$tiers = is_array($zone['tiers'] ?? null) ? $zone['tiers'] : [];
-			if ($fee <= 0 && !count($tiers))
+			$wtiers = $weight >= 0 && is_array($zone['wtiers'] ?? null) ? $zone['wtiers'] : [];
+			if ($fee <= 0 && !count($tiers) && !count($wtiers))
 			{
 				continue;
 			}
 
-			$matched_from = -1;
-			foreach ($tiers as $tier)
-			{
-				$tier = (array)$tier;
-				$from = (int)($tier['from'] ?? 0);
-				if ($item_total >= $from && $from > $matched_from)
-				{
-					$matched_from = $from;
-					$fee = max(0, (int)($tier['fee'] ?? 0));
-				}
-			}
+			$fee = self::zoneFee($zone, $item_total, $weight);
 
 			$zone_country = strtoupper(trim((string)($zone['country'] ?? ''))) ?: Address::baseCountry();
 			if ($zone_country !== $country)

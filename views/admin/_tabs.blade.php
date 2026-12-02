@@ -133,7 +133,7 @@ body { -webkit-font-smoothing: antialiased; color: var(--zmc-ink); }
 @if ($zmc_skin_css !== '')<link rel="stylesheet" href="{{ $zmc_skin_css }}" />@endif
 @php
 $zmc_menu = [];
-foreach (['pins', 'timesale', 'staff', 'audit', 'dashboard', 'orders', 'shipping', 'items', 'brands', 'stock', 'categories', 'badges', 'promotions', 'qna', 'claims', 'coupons', 'credits', 'grades', 'stats', 'config', 'sellers', 'settlements', 'seller_profile'] as $zmc_key)
+foreach (['pins', 'cfdi', 'timesale', 'staff', 'audit', 'dashboard', 'orders', 'shipping', 'items', 'brands', 'stock', 'categories', 'badges', 'promotions', 'qna', 'claims', 'coupons', 'credits', 'grades', 'stats', 'config', 'sellers', 'settlements', 'seller_profile'] as $zmc_key)
 {
 	$zmc_menu[$zmc_key] = lang('commerce.admin_menu_' . $zmc_key);
 }
@@ -144,7 +144,7 @@ foreach (['shipping', 'display', 'rewards', 'notify', 'policy'] as $zmc_key)
 }
 $zmc_tree = [
 	['label' => '', 'items' => ['dashboard']],
-	['label' => lang('commerce.admin_menu_group_orders'), 'items' => ['orders', 'shipping', 'claims', 'qna']],
+	['label' => lang('commerce.admin_menu_group_orders'), 'items' => array_merge(['orders', 'shipping', 'claims', 'qna'], \Zittme\Modules\Commerce\Models\Cfdi::enabled() ? ['cfdi'] : [])],
 	['label' => lang('commerce.admin_menu_group_items'), 'items' => ['items', 'brands', 'categories', 'badges', 'stock', 'pins']],
 	['label' => lang('commerce.admin_menu_group_benefits'), 'items' => ['promotions', 'timesale', 'coupons', 'credits', 'grades']],
 	['label' => lang('commerce.admin_menu_group_shop'), 'items' => ['stats', 'config_display', 'config']],

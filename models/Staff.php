@@ -86,6 +86,9 @@ class Staff
 		'procCommerceAdminInsertGrade' => 'promos',
 		'procCommerceAdminDeleteGrade' => 'promos',
 
+		'dispCommerceAdminCfdi' => 'orders',
+		'procCommerceAdminCfdiStatus' => 'orders',
+
 		'dispCommerceAdminStats' => 'stats',
 		'dispCommerceAdminExportStats' => 'stats+export',
 
@@ -118,7 +121,7 @@ class Staff
 	public const PAGE_PERMS = [
 		'dashboard' => '*',
 		'orders' => 'orders', 'shipping' => 'orders', 'order_view' => 'orders',
-		'claims' => 'claims', 'qna' => 'qna',
+		'claims' => 'claims', 'qna' => 'qna', 'cfdi' => 'orders',
 		'items' => 'items', 'item_edit' => 'items', 'brands' => 'items', 'categories' => 'items', 'badges' => 'items', 'stock' => 'items', 'pins' => 'items',
 		'promotions' => 'promos', 'timesale' => 'promos', 'coupons' => 'promos', 'credits' => 'promos', 'grades' => 'promos',
 		'stats' => 'stats',

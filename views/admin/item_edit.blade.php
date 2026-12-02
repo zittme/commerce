@@ -104,6 +104,7 @@
 	$ie_form = $item ?: (Context::get('clone_item') ?: null);
 	$ie_seller_row = Zittme\Modules\Commerce\Models\Staff::seller();
 	$ie_seller = $ie_seller_row !== null;
+	$ie_weight_on = \Zittme\Modules\Commerce\Models\Weight::enabled();
 	$ie_ship_fee = $ie_seller ? (int)($ie_seller_row->ship_fee ?? 0) : (int)($shop_config->default_ship_fee ?? 0);
 	$ie_free_over = $ie_seller ? (int)($ie_seller_row->free_ship_over ?? 0) : (int)($shop_config->free_ship_over ?? 0);
 	@endphp
@@ -236,6 +237,13 @@
 					<input type="text" name="item_code" placeholder="{{ lang('commerce.admin_item_edit_144') }}" value="{{ $ie_form->item_code ?? '' }}" style="width:100%" />
 					<span class="ie-help">{{ lang('commerce.admin_item_edit_17') }}</span>
 				</div>
+				@if ($ie_weight_on)
+				<div>
+					<label>{{ lang('commerce.ie_weight') }}</label>
+					<input type="number" name="weight" min="0" step="0.001" inputmode="decimal" value="{{ \Zittme\Modules\Commerce\Models\Weight::toInput((int)($ie_form->weight ?? 0) ?: '') }}" placeholder="0" style="width:100%" />
+					<span class="ie-help">{{ lang('commerce.ie_weight_help') }}</span>
+				</div>
+				@endif
 				@if (!$ie_seller && ($shop_config->item_ext_link ?? 'N') === 'Y')
 				<div style="grid-column:1/-1">
 					<label>{{ lang('commerce.ie_ext_url') }}</label>
@@ -643,8 +651,8 @@
 			<script type="application/json" id="ieOptKeys">{!! json_encode($ie_opt_keys, JSON_UNESCAPED_UNICODE + JSON_HEX_TAG) !!}</script>
 			<b style="display:block;margin-bottom:4px;font-size:14px">{{ lang('commerce.admin_item_edit_99') }} <small style="font-weight:500;color:#8b95a1;margin-left:6px">{{ lang('commerce.admin_item_edit_100') }}</small></b>
 			@if (count($ie_opt_shown))
-			<table class="rsva-table" style="margin-bottom:10px">
-				<thead><tr><th>{{ lang('commerce.admin_item_edit_128') }}</th><th>{{ lang('commerce.admin_item_edit_129') }}</th><th>{{ lang('commerce.admin_item_edit_130') }}</th><th>SKU</th><th></th></tr></thead>
+			<div style="overflow-x:auto;margin-bottom:10px"><table class="rsva-table" style="margin-bottom:0">
+				<thead><tr><th>{{ lang('commerce.admin_item_edit_128') }}</th><th>{{ lang('commerce.admin_item_edit_129') }}</th><th>{{ lang('commerce.admin_item_edit_130') }}</th>@if ($ie_weight_on)<th>{{ lang('commerce.ie_opt_weight') }}</th>@endif<th>SKU</th><th></th></tr></thead>
 				<tbody>
 					@foreach ($ie_opt_shown as $opt)
 					<tr @if (empty($opt->combo)) class="ie-opt-manual" @endif>
@@ -663,6 +671,7 @@
 						</td>
 						<td><input type="number" name="price_add" form="optEdit{{ $opt->option_srl }}" step="any" value="{{ \Zittme\Modules\Commerce\Models\Money::minorToInput((int)$opt->price_add) }}" style="width:110px" /></td>
 						<td><input type="number" name="stock" form="optEdit{{ $opt->option_srl }}" min="0" value="{{ $opt->stock }}" style="width:80px" /></td>
+						@if ($ie_weight_on)<td><input type="number" name="weight" form="optEdit{{ $opt->option_srl }}" min="0" step="0.001" value="{{ \Zittme\Modules\Commerce\Models\Weight::toInput($opt->weight ?? '') }}" placeholder="{{ lang('commerce.ie_opt_weight_ph') }}" style="width:76px" /></td>@endif
 						<td><input type="text" name="sku" form="optEdit{{ $opt->option_srl }}" value="{{ $opt->sku }}" style="width:110px" /></td>
 						<td style="white-space:nowrap">
 							<button type="submit" form="optEdit{{ $opt->option_srl }}" class="rsva-btn rsva-btn-sm rsva-btn-primary">{{ lang('commerce.admin_item_edit_131') }}</button>
@@ -678,7 +687,7 @@
 					</tr>
 					@endforeach
 				</tbody>
-			</table>
+			</table></div>
 			@endif
 			<form action="{{ getUrl('') }}" method="post" data-mode-only="single">
 				<input type="hidden" name="module" value="admin" />
@@ -690,6 +699,7 @@
 					<div style="min-width:240px"><label>{{ lang('commerce.admin_item_edit_128') }}</label><div class="zlf-row-wrap"><input type="text" name="option_label" required placeholder="{{ lang('commerce.admin_item_edit_149') }}" style="width:100%" />@include('_langfield', ['lf_name' => 'option_label', 'lf_value' => '', 'lf_key' => 'optnewbasic'])</div></div>
 					<div><label>{{ lang('commerce.admin_item_edit_129') }}</label><input type="number" name="price_add" step="any" value="0" style="width:110px" /></div>
 					<div><label>{{ lang('commerce.admin_item_edit_133') }}</label><input type="number" name="stock" min="0" value="0" style="width:90px" /></div>
+					@if ($ie_weight_on)<div><label>{{ lang('commerce.ie_opt_weight') }}</label><input type="number" name="weight" min="0" step="0.001" placeholder="{{ lang('commerce.ie_opt_weight_ph') }}" style="width:100px" /></div>@endif
 					<div><label>SKU</label><input type="text" name="sku" style="width:120px" /></div>
 					<div><button type="submit" class="rsva-btn rsva-btn-primary">{{ lang('commerce.admin_item_edit_134') }}</button></div>
 				</div>
@@ -699,8 +709,8 @@
 		<div>
 			<b style="display:block;margin-bottom:4px;font-size:14px">{{ lang('commerce.admin_item_edit_135') }} <small style="font-weight:500;color:#8b95a1;margin-left:6px">{{ lang('commerce.admin_item_edit_136') }}</small></b>
 			@if (count($ie_opt_extra))
-			<table class="rsva-table" style="margin-bottom:10px">
-				<thead><tr><th>{{ lang('commerce.admin_item_edit_128') }}</th><th>{{ lang('commerce.admin_item_edit_137') }}</th><th>{{ lang('commerce.admin_item_edit_130') }}</th><th>SKU</th><th></th></tr></thead>
+			<div style="overflow-x:auto;margin-bottom:10px"><table class="rsva-table" style="margin-bottom:0">
+				<thead><tr><th>{{ lang('commerce.admin_item_edit_128') }}</th><th>{{ lang('commerce.admin_item_edit_137') }}</th><th>{{ lang('commerce.admin_item_edit_130') }}</th>@if ($ie_weight_on)<th>{{ lang('commerce.ie_opt_weight') }}</th>@endif<th>SKU</th><th></th></tr></thead>
 				<tbody>
 					@foreach ($ie_opt_extra as $opt)
 					<tr>
@@ -712,6 +722,7 @@
 						</td>
 						<td><input type="number" name="price_add" form="optEdit{{ $opt->option_srl }}" min="0" step="any" value="{{ \Zittme\Modules\Commerce\Models\Money::minorToInput((int)$opt->price_add) }}" style="width:110px" /></td>
 						<td><input type="number" name="stock" form="optEdit{{ $opt->option_srl }}" min="0" value="{{ $opt->stock }}" style="width:80px" /></td>
+						@if ($ie_weight_on)<td><input type="number" name="weight" form="optEdit{{ $opt->option_srl }}" min="0" step="0.001" value="{{ \Zittme\Modules\Commerce\Models\Weight::toInput($opt->weight ?? '') }}" placeholder="{{ lang('commerce.ie_opt_weight_ph') }}" style="width:76px" /></td>@endif
 						<td><input type="text" name="sku" form="optEdit{{ $opt->option_srl }}" value="{{ $opt->sku }}" style="width:110px" /></td>
 						<td style="white-space:nowrap">
 							<button type="submit" form="optEdit{{ $opt->option_srl }}" class="rsva-btn rsva-btn-sm rsva-btn-primary">{{ lang('commerce.admin_item_edit_131') }}</button>
@@ -727,7 +738,7 @@
 					</tr>
 					@endforeach
 				</tbody>
-			</table>
+			</table></div>
 			@endif
 			<form action="{{ getUrl('') }}" method="post">
 				<input type="hidden" name="module" value="admin" />
@@ -739,6 +750,7 @@
 					<div style="min-width:240px"><label>{{ lang('commerce.admin_item_edit_128') }}</label><div class="zlf-row-wrap"><input type="text" name="option_label" required placeholder="{{ lang('commerce.admin_item_edit_150') }}" style="width:100%" />@include('_langfield', ['lf_name' => 'option_label', 'lf_value' => '', 'lf_key' => 'optnewextra'])</div></div>
 					<div><label>{{ lang('commerce.admin_item_edit_137') }}</label><input type="number" name="price_add" min="0" step="any" value="0" style="width:130px" /></div>
 					<div><label>{{ lang('commerce.admin_item_edit_133') }}</label><input type="number" name="stock" min="0" value="0" style="width:90px" /></div>
+					@if ($ie_weight_on)<div><label>{{ lang('commerce.ie_opt_weight') }}</label><input type="number" name="weight" min="0" step="0.001" placeholder="{{ lang('commerce.ie_opt_weight_ph') }}" style="width:100px" /></div>@endif
 					<div><label>SKU</label><input type="text" name="sku" style="width:120px" /></div>
 					<div><button type="submit" class="rsva-btn rsva-btn-primary">{{ lang('commerce.admin_item_edit_138') }}</button></div>
 				</div>
@@ -777,7 +789,8 @@
 					option_type: pick('option_type'),
 					price_add: pick('price_add'),
 					stock: pick('stock'),
-					sku: pick('sku')
+					sku: pick('sku'),
+					weight: pick('weight')
 				});
 			});
 			jsonEl.value = JSON.stringify(rows);

@@ -453,10 +453,10 @@ class Delivery
 		return Seller::isOpen() && (Config::getConfig()->zone_fee_each_seller ?? 'N') === 'Y';
 	}
 
-	public static function zoneFees(array $entries, string $zipcode, string $address1, string $country, string $state, string $city, int $listed_total): object
+	public static function zoneFees(array $entries, string $zipcode, string $address1, string $country, string $state, string $city, int $listed_total, int $weight = -1): object
 	{
 		$out = (object)['shop' => 0, 'sellers' => [], 'total' => 0];
-		[$zone_index, $shop_fee] = Cart::extraShipZone($zipcode, $address1, $country, $state, $city, $listed_total);
+		[$zone_index, $shop_fee] = Cart::extraShipZone($zipcode, $address1, $country, $state, $city, $listed_total, $weight);
 		if ($zone_index < 0)
 		{
 			return $out;
@@ -487,7 +487,7 @@ class Delivery
 		return $out;
 	}
 
-	public static function effectiveZones(array $entries, int $listed_total): string
+	public static function effectiveZones(array $entries, int $listed_total, int $weight = -1): string
 	{
 		if ((Config::getConfig()->ship_fee_mode ?? 'zone') === 'flat')
 		{
@@ -511,6 +511,20 @@ class Delivery
 		}
 		if (!$overridden)
 		{
+			foreach ($zones as $zone_index => $zone)
+			{
+				$zone = (array)$zone;
+				if (!empty($zone['wtiers']))
+				{
+					if ($weight >= 0)
+					{
+						$zone['fee'] = Cart::zoneFee($zone, $listed_total, $weight);
+						$zone['tiers'] = [['from' => 0, 'fee' => $zone['fee']]];
+					}
+					unset($zone['wtiers']);
+					$zones[$zone_index] = $zone;
+				}
+			}
 			return json_encode($zones, \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES);
 		}
 		foreach ($zones as $zone_index => $zone)
@@ -518,7 +532,7 @@ class Delivery
 			$zone = (array)$zone;
 			$shop_needed = false;
 			$sum = 0;
-			$shop_zone_fee = Cart::zoneFee($zone, $listed_total);
+			$shop_zone_fee = Cart::zoneFee($zone, $listed_total, $weight);
 			foreach ($sellers as $seller_srl)
 			{
 				$own = self::zoneFeeFor((int)$seller_srl, (int)$zone_index);
@@ -537,6 +551,7 @@ class Delivery
 			}
 			$zone['fee'] = ($shop_needed ? $shop_zone_fee : 0) + $sum;
 			$zone['tiers'] = [];
+			unset($zone['wtiers']);
 			$zones[$zone_index] = $zone;
 		}
 		return json_encode($zones, \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES);

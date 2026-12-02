@@ -30,6 +30,7 @@ class Console extends Admin
 		'config_policy' => 'dispCommerceAdminConfig',
 		'timesale' => 'dispCommerceAdminTimesale',
 		'pins' => 'dispCommerceAdminPins',
+		'cfdi' => 'dispCommerceAdminCfdi',
 		'staff' => 'dispCommerceAdminStaff',
 		'audit' => 'dispCommerceAdminAudit',
 		'sellers' => 'dispCommerceAdminSellers',

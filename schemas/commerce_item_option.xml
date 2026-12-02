@@ -7,6 +7,7 @@
 	<column name="price_add" type="bigint" notnull="notnull" default="0" />
 	<column name="stock" type="int" notnull="notnull" default="0" />
 	<column name="sku" type="varchar" size="80" />
+	<column name="weight" type="varchar" size="12" />
 	<column name="list_order" type="int" notnull="notnull" default="0" />
 	<column name="low_stock" type="int" notnull="notnull" default="0" />
 	<column name="low_stock_alerted" type="char" size="1" notnull="notnull" default="N" />

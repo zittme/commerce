@@ -33,6 +33,8 @@
 		<action name="procCommerceCartUpdate" class="Controllers\Cart" standalone="true" />
 		<action name="procCommerceCartDelete" class="Controllers\Cart" standalone="true" />
 		<action name="procCommerceOrder" class="Controllers\Order" standalone="true" />
+		<action name="procCommerceCfdiRequest" class="Controllers\Order" standalone="true" />
+		<action name="procCommerceCfdiProfile" class="Controllers\Order" standalone="true" />
 		<action name="procCommerceAddressDelete" class="Controllers\Order" standalone="true" />
 		<action name="procCommerceGuestLookup" class="Controllers\Order" standalone="true" />
 		<action name="procCommerceClaim" class="Controllers\Order" standalone="true" />
@@ -107,6 +109,8 @@
 		<action name="procCommerceAdminSaveTimesale" class="Controllers\Admin" permission="member" />
 		<action name="procCommerceAdminDeleteTimesale" class="Controllers\Admin" permission="member" />
 		<action name="dispCommerceAdminPins" class="Controllers\Admin" permission="member" />
+		<action name="dispCommerceAdminCfdi" class="Controllers\Admin" permission="member" />
+		<action name="procCommerceAdminCfdiStatus" class="Controllers\Admin" permission="member" />
 		<action name="procCommerceAdminAddPins" class="Controllers\Admin" permission="member" />
 		<action name="procCommerceAdminVoidPins" class="Controllers\Admin" permission="member" />
 		<action name="dispCommerceAdminStaff" class="Controllers\Admin" permission="member" />

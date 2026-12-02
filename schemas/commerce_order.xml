@@ -18,6 +18,7 @@
 	<column name="status" type="varchar" size="20" notnull="notnull" default="pending" index="idx_status" />
 	<column name="memo" type="varchar" size="250" />
 	<column name="ipaddress" type="varchar" size="60" />
+	<column name="lang" type="varchar" size="10" />
 	<column name="regdate" type="char" size="14" index="idx_regdate" />
 	<column name="paid_date" type="char" size="14" />
 	<column name="cancelled_date" type="char" size="14" />

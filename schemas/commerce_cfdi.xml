@@ -1,0 +1,17 @@
+<table name="commerce_cfdi">
+	<column name="cfdi_srl" type="bigint" notnull="notnull" primarykey="primarykey" />
+	<column name="order_srl" type="bigint" notnull="notnull" unique="unique_order_srl" />
+	<column name="member_srl" type="bigint" notnull="notnull" default="0" index="idx_member_srl" />
+	<column name="rfc" type="varchar" size="13" notnull="notnull" />
+	<column name="legal_name" type="varchar" size="254" notnull="notnull" />
+	<column name="tax_regime" type="varchar" size="3" notnull="notnull" />
+	<column name="cfdi_use" type="varchar" size="4" notnull="notnull" />
+	<column name="zipcode" type="varchar" size="5" notnull="notnull" />
+	<column name="email" type="varchar" size="120" />
+	<column name="status" type="varchar" size="12" notnull="notnull" default="requested" index="idx_status" />
+	<column name="pac" type="varchar" size="30" />
+	<column name="pac_ref" type="varchar" size="80" />
+	<column name="admin_memo" type="varchar" size="250" />
+	<column name="regdate" type="char" size="14" index="idx_regdate" />
+	<column name="last_update" type="char" size="14" />
+</table>

@@ -119,6 +119,9 @@ class Config
 		'review_remind_since' => 0,
 		'item_ext_link' => 'N',
 		'zone_fee_each_seller' => 'N',
+		'ship_weight' => 'N',
+		'cfdi_enabled' => 'N',
+		'cfdi_pac' => '',
 
 		'currencies' => [],
 

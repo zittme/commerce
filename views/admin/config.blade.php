@@ -172,6 +172,7 @@ $cfg_section = $cfg_section_map[$zmc_page ?? 'config'] ?? 'general';
 				<div><label>{{ lang('commerce.cfg_ship_fee_mode') }}</label><select name="ship_fee_mode"><option value="zone" @if(($shop_config->ship_fee_mode ?? 'zone') !== 'flat') selected @endif>{{ lang('commerce.cfg_ship_fee_mode_zone') }}</option><option value="flat" @if(($shop_config->ship_fee_mode ?? 'zone') === 'flat') selected @endif>{{ lang('commerce.cfg_ship_fee_mode_flat') }}</option></select></div>
 				<div><label>{{ lang('commerce.admin_config_14') }}</label><input type="number" name="default_ship_fee" min="0" step="any" value="{{ \Zittme\Modules\Commerce\Models\Money::minorToInput((int)$shop_config->default_ship_fee) }}" /></div>
 				<div><label>{{ lang('commerce.admin_config_15') }}</label><input type="number" name="free_ship_over" min="0" step="any" value="{{ \Zittme\Modules\Commerce\Models\Money::minorToInput((int)$shop_config->free_ship_over) }}" /></div>
+				<div><label>{{ lang('commerce.cfg_ship_weight') }}</label><select name="ship_weight"><option value="N" @if(($shop_config->ship_weight ?? 'N') !== 'Y') selected @endif>{{ lang('commerce.admin_config_56') }}</option><option value="Y" @if(($shop_config->ship_weight ?? 'N') === 'Y') selected @endif>{{ lang('commerce.admin_config_57') }}</option></select><span class="zmc-help" style="display:block;margin-top:4px;font-size:12px;color:var(--zmc-sub, #6b7684)">{{ lang('commerce.cfg_ship_weight_help') }}</span></div>
 				<div><label>{{ lang('commerce.admin_config_19') }}</label><input type="number" name="claim_days" min="0" max="90" value="{{ $shop_config->claim_days }}" /></div>
 				<div>
 					<label>{{ lang('commerce.admin_config_20') }}</label>
@@ -542,6 +543,7 @@ $cfg_section = $cfg_section_map[$zmc_page ?? 'config'] ?? 'general';
 					<p style="margin:4px 0 8px;font-size:12.5px;color:#c0392b">{{ lang('commerce.shop_auto_confirm_warn') }}</p>
 				</div>
 				<div><label>{{ lang('commerce.cfg_review_remind') }}</label><select name="review_remind"><option value="N" @if(($shop_config->review_remind ?? 'N') !== 'Y') selected @endif>{{ lang('commerce.admin_config_56') }}</option><option value="Y" @if(($shop_config->review_remind ?? 'N') === 'Y') selected @endif>{{ lang('commerce.admin_config_57') }}</option></select><span class="zmc-help" style="display:block;margin-top:4px;font-size:12px;color:var(--zmc-sub, #6b7684)">{{ lang('commerce.cfg_review_remind_help') }}</span></div>
+					<div><label>{{ lang('commerce.cfg_cfdi_enabled') }}</label><select name="cfdi_enabled"><option value="N" @if(($shop_config->cfdi_enabled ?? 'N') !== 'Y') selected @endif>{{ lang('commerce.admin_config_56') }}</option><option value="Y" @if(($shop_config->cfdi_enabled ?? 'N') === 'Y') selected @endif>{{ lang('commerce.admin_config_57') }}</option></select><span class="zmc-help" style="display:block;margin-top:4px;font-size:12px;color:var(--zmc-sub, #6b7684)">{{ lang('commerce.cfg_cfdi_enabled_help') }}</span><span class="zmc-help" style="display:block;margin-top:4px;font-size:12px;color:#c0392b">{{ count(\Zittme\Modules\Commerce\Models\Cfdi::drivers()) ? lang('commerce.cfg_cfdi_pac_ready') : lang('commerce.cfg_cfdi_pac_none') }}</span></div>
 				<div>
 					<label>{{ lang('commerce.shop_use_coupon') }}</label>
 					<select name="use_coupon">
@@ -862,6 +864,7 @@ $cfg_section = $cfg_section_map[$zmc_page ?? 'config'] ?? 'general';
 		var zoneAdd = document.getElementById('zmcZoneAdd');
 		var zoneCountries = {!! $zmc_country_json !!};
 		var zoneRegionData = {!! $zmc_region_json !!};
+		var zoneWeightOn = {{ ($shop_config->ship_weight ?? 'N') === 'Y' ? 'true' : 'false' }};
 		function zoneOptions(map, selected, placeholder) {
 			var html = '<option value="">' + placeholder + '</option>';
 			for (var code in map) {
@@ -934,6 +937,35 @@ $cfg_section = $cfg_section_map[$zmc_page ?? 'config'] ?? 'general';
 			}
 			(data.tiers || []).forEach(addTier);
 			tierAdd.addEventListener('click', function () { addTier(); });
+			var wtierList = document.createElement('div');
+			wtierList.className = 'zmc-tier-list zmc-wtier-list';
+			function addWeightTier(tier) {
+				tier = tier || {};
+				var t = document.createElement('div');
+				t.className = 'zmc-tier zmc-wtier';
+				t.innerHTML =
+					'<input type="number" data-w="from" min="0" step="0.001" placeholder="' + {!! json_encode(lang('commerce.cfg_zone_wtier_from')) !!} + '" />' +
+					'<span class="zmc-tier-arrow">kg &rarr;</span>' +
+					'<input type="number" data-w="fee" min="0" step="0.01" placeholder="' + {!! json_encode(lang('commerce.cfg_zone_tier_fee')) !!} + '" />' +
+					'<button type="button" class="rsva-btn rsva-btn-sm rsva-btn-danger" data-wdel="1">' + {!! json_encode(lang('commerce.admin_item_edit_170')) !!} + '</button>';
+				t.querySelector('[data-w=from]').value = tier.from || '';
+				t.querySelector('[data-w=fee]').value = tier.fee || '';
+				t.querySelector('[data-wdel]').addEventListener('click', function () { t.remove(); });
+				wtierList.appendChild(t);
+			}
+			(data.wtiers || []).forEach(addWeightTier);
+			tierWrap.appendChild(wtierList);
+			if (zoneWeightOn) {
+				var wtierAdd = document.createElement('button');
+				wtierAdd.type = 'button';
+				wtierAdd.className = 'rsva-btn rsva-btn-sm';
+				wtierAdd.style.marginRight = '6px';
+				wtierAdd.textContent = {!! json_encode(lang('commerce.cfg_zone_wtier_add')) !!};
+				wtierAdd.addEventListener('click', function () { addWeightTier(); });
+				tierWrap.appendChild(wtierAdd);
+			} else {
+				wtierList.hidden = true;
+			}
 			tierWrap.appendChild(tierList);
 			tierWrap.appendChild(tierAdd);
 			row.appendChild(tierWrap);
@@ -960,13 +992,20 @@ $cfg_section = $cfg_section_map[$zmc_page ?? 'config'] ?? 'general';
 						fee: row.querySelector('[data-k=fee]').value.trim(),
 						tiers: []
 					};
-					row.querySelectorAll('.zmc-tier').forEach(function (t) {
+					row.querySelectorAll('.zmc-tier:not(.zmc-wtier)').forEach(function (t) {
 						var from = t.querySelector('[data-t=from]').value.trim();
 						var tfee = t.querySelector('[data-t=fee]').value.trim();
 						if (from !== '' && tfee !== '') zone.tiers.push({ from: from, fee: tfee });
 					});
+					var wtiers = [];
+					row.querySelectorAll('.zmc-wtier').forEach(function (t) {
+						var wfrom = t.querySelector('[data-w=from]').value.trim();
+						var wfee = t.querySelector('[data-w=fee]').value.trim();
+						if (wfrom !== '' && wfee !== '') wtiers.push({ from: wfrom, fee: wfee });
+					});
+					if (wtiers.length) zone.wtiers = wtiers;
 					var hasRule = isKR ? (zone.region || zone.zips) : !!zoneCountry;
-					var hasFee = parseFloat(zone.fee) > 0 || zone.tiers.length > 0;
+					var hasFee = parseFloat(zone.fee) > 0 || zone.tiers.length > 0 || wtiers.length > 0;
 					if (hasRule && hasFee) zones.push(zone);
 				});
 				zonesJson.value = JSON.stringify(zones);

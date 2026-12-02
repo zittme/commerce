@@ -90,6 +90,9 @@ class Install extends Base
 		['commerce_item', 'ext_url', 'varchar', 500],
 		['commerce_item', 'ext_clicks', 'int', null],
 		['commerce_order_seller', 'review_reminded', 'char', 1],
+		['commerce_order', 'lang', 'varchar', 10],
+		['commerce_item', 'weight', 'int', null],
+		['commerce_item_option', 'weight', 'varchar', 12],
 	];
 
 	public const ADDED_INDEXES = [
@@ -103,10 +106,11 @@ class Install extends Base
 		['commerce_item', 'idx_ship_type', 'ship_type', false],
 	];
 
-	public const LATE_TABLES = ['commerce_brand', 'commerce_staff', 'commerce_audit', 'commerce_timesale', 'commerce_timesale_item', 'commerce_pin', 'commerce_settlement', 'commerce_seller_category', 'commerce_settlement_adjust', 'commerce_seller_shopid', 'commerce_seller_staff', 'commerce_recent_view'];
+	public const LATE_TABLES = ['commerce_brand', 'commerce_staff', 'commerce_audit', 'commerce_timesale', 'commerce_timesale_item', 'commerce_pin', 'commerce_settlement', 'commerce_seller_category', 'commerce_settlement_adjust', 'commerce_seller_shopid', 'commerce_seller_staff', 'commerce_recent_view', 'commerce_cfdi', 'commerce_cfdi_profile'];
 
 	public const ZERO_DEFAULT_COLUMNS = [
 		['commerce_item', 'ext_clicks'],
+		['commerce_item', 'weight'],
 		['commerce_seller', 'ship_fee'],
 		['commerce_seller', 'free_ship_over'],
 		['commerce_order_item', 'seller_srl'],
@@ -227,7 +231,7 @@ class Install extends Base
 			}
 		}
 
-		foreach (['commerce_coupon', 'commerce_coupon_issue', 'commerce_credit_balance', 'commerce_credit_log', 'commerce_grade', 'commerce_member_grade', 'commerce_stock_log', 'commerce_review', 'commerce_inquiry', 'commerce_address', 'commerce_tracking', 'commerce_promotion', 'commerce_promotion_item', 'commerce_badge', 'commerce_item_price', 'commerce_brand', 'commerce_staff', 'commerce_audit', 'commerce_timesale', 'commerce_timesale_item', 'commerce_pin', 'commerce_settlement', 'commerce_seller_category', 'commerce_settlement_adjust', 'commerce_seller_shopid', 'commerce_seller_staff', 'commerce_recent_view'] as $table)
+		foreach (['commerce_coupon', 'commerce_coupon_issue', 'commerce_credit_balance', 'commerce_credit_log', 'commerce_grade', 'commerce_member_grade', 'commerce_stock_log', 'commerce_review', 'commerce_inquiry', 'commerce_address', 'commerce_tracking', 'commerce_promotion', 'commerce_promotion_item', 'commerce_badge', 'commerce_item_price', 'commerce_brand', 'commerce_staff', 'commerce_audit', 'commerce_timesale', 'commerce_timesale_item', 'commerce_pin', 'commerce_settlement', 'commerce_seller_category', 'commerce_settlement_adjust', 'commerce_seller_shopid', 'commerce_seller_staff', 'commerce_recent_view', 'commerce_cfdi', 'commerce_cfdi_profile'] as $table)
 		{
 			if (!$oDB->isTableExists($table))
 			{

@@ -41,6 +41,7 @@ class ReviewRemind
 			['delivered', 'N', '', $cutoff, $floor]);
 		$rows = $st ? $st->fetchAll() : [];
 		$sent = 0;
+		$has_lang = self::hasLang();
 		foreach ($rows as $row)
 		{
 			$mark = $db->query('UPDATE commerce_order_seller SET review_reminded = ? WHERE order_seller_srl = ? AND review_reminded = ?', ['Y', (int)$row->order_seller_srl, 'N']);
@@ -48,8 +49,8 @@ class ReviewRemind
 			{
 				continue;
 			}
-			$st = $db->query('SELECT member_srl, order_code, status FROM commerce_order WHERE order_srl = ?', [(int)$row->order_srl]);
-			$order = $st ? $st->fetch() : null;
+			$st = $db->query('SELECT member_srl, order_code, status' . ($has_lang ? ', lang' : '') . ' FROM commerce_order WHERE order_srl = ?', [(int)$row->order_srl]);
+			$order = $st ? ($st->fetchAll()[0] ?? null) : null;
 			if (!$order || (int)$order->member_srl <= 0 || $order->status !== 'paid')
 			{
 				continue;
@@ -59,10 +60,87 @@ class ReviewRemind
 			{
 				continue;
 			}
-			Notify::send((int)$order->member_srl, sprintf(lang('commerce.nc_review_remind'), (string)$order->order_code), Notify::itemUrl($target) . '#shpReviews');
+			$buyer_lang = self::buyerLang((int)$order->member_srl, (string)($order->lang ?? ''));
+			Notify::send((int)$order->member_srl, sprintf(self::text($buyer_lang, 'nc_review_remind'),(string)$order->order_code), Notify::itemUrl($target) . '#shpReviews');
 			$sent++;
 		}
 		return $sent;
+	}
+
+	protected static $has_lang = null;
+
+	public static function hasLang(): bool
+	{
+		if (self::$has_lang === null)
+		{
+			try
+			{
+				$st = \Zittme\Framework\DB::getInstance()->query('SELECT lang FROM commerce_order LIMIT 1');
+				self::$has_lang = (bool)$st;
+				if ($st)
+				{
+					$st->fetchAll();
+				}
+			}
+			catch (\Throwable $e)
+			{
+				self::$has_lang = false;
+			}
+		}
+		return self::$has_lang;
+	}
+
+	public static function recordLang(int $order_srl): void
+	{
+		try
+		{
+			if ($order_srl > 0 && self::hasLang())
+			{
+				\Zittme\Framework\DB::getInstance()->query('UPDATE commerce_order SET lang = ? WHERE order_srl = ?', [substr((string)\Context::getLangType(), 0, 10), $order_srl]);
+			}
+		}
+		catch (\Throwable $e)
+		{
+		}
+	}
+
+	public static function buyerLang(int $member_srl, string $order_lang): string
+	{
+		$supported = \Zittme\Framework\Lang::getSupportedList();
+		if ($order_lang !== '' && isset($supported[$order_lang]))
+		{
+			return $order_lang;
+		}
+		try
+		{
+			if ($member_srl > 0 && self::hasLang())
+			{
+				$st = \Zittme\Framework\DB::getInstance()->query('SELECT lang FROM commerce_order WHERE member_srl = ? AND lang <> ? ORDER BY order_srl DESC LIMIT 1', [$member_srl, '']);
+				$row = $st ? ($st->fetchAll()[0] ?? null) : null;
+				$code = (string)($row->lang ?? '');
+				if ($code !== '' && isset($supported[$code]))
+				{
+					return $code;
+				}
+			}
+		}
+		catch (\Throwable $e)
+		{
+		}
+		$default = (string)(config('locale.default_lang') ?: 'ko');
+		return isset($supported[$default]) ? $default : 'ko';
+	}
+
+	public static function text(string $lang_code, string $key): string
+	{
+		$lang = \Zittme\Framework\Lang::getInstance($lang_code);
+		$lang->loadPlugin('commerce');
+		$text = $lang->get('commerce.' . $key);
+		if (!is_string($text) || $text === '' || $text === 'commerce.' . $key || $text === $key)
+		{
+			$text = (string)lang('commerce.' . $key);
+		}
+		return $text;
 	}
 
 	protected static function firstUnreviewed(int $order_seller_srl, int $order_srl, int $member_srl): int
@@ -72,7 +150,7 @@ class ReviewRemind
 		foreach (($st ? $st->fetchAll() : []) as $oi)
 		{
 			$chk = $db->query('SELECT COUNT(*) AS cnt FROM commerce_review WHERE member_srl = ? AND item_srl = ? AND order_srl = ?', [$member_srl, (int)$oi->item_srl, $order_srl]);
-			$found = $chk ? $chk->fetch() : null;
+			$found = $chk ? ($chk->fetchAll()[0] ?? null) : null;
 			if ((int)($found->cnt ?? 0) === 0)
 			{
 				return (int)$oi->item_srl;

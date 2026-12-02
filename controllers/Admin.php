@@ -50,7 +50,7 @@ class Admin extends Base
 		'privacy_text', 'privacy_version', 'retention_days',
 		'biz_name', 'biz_ceo', 'biz_number', 'biz_address', 'biz_tel', 'biz_note', 'biz_logo',
 		'biz_tax_mode', 'vat_rate', 'price_includes_tax', 'base_country', 'allow_overseas', 'address_mode', 'address_delete', 'category_cascade',
-		'use_phone_cc', 'require_state', 'use_coupon', 'use_credit', 'auto_confirm_days', 'review_remind', 'item_ext_link', 'zone_fee_each_seller',
+		'use_phone_cc', 'require_state', 'use_coupon', 'use_credit', 'auto_confirm_days', 'review_remind', 'item_ext_link', 'zone_fee_each_seller', 'ship_weight', 'cfdi_enabled',
 		'currencies', 'currency_fallback',
 		'notify_admin', 'notify_admin_email', 'notify_admin_group',
 		'notify_low_stock', 'low_stock_default', 'stock_public_low', 'stock_admin_total',
@@ -61,7 +61,7 @@ class Admin extends Base
 	];
 
 	protected const BOOLEAN_FIELDS = ['enabled', 'market_apply', 'market_item_review', 'seller_item_in_store', 'seller_badge', 'adult_verify_button', 'show_seller_on_card', 'short_shop_url', 'allow_guest', 'notify_admin', 'item_sticky', 'currency_code_prefix',
-		'home_show_recommend', 'home_show_new', 'home_show_popular', 'home_show_sale', 'ship_types_enabled', 'ship_quick_enabled', 'stock_public_low', 'stock_admin_total', 'review_remind', 'item_ext_link', 'zone_fee_each_seller'];
+		'home_show_recommend', 'home_show_new', 'home_show_popular', 'home_show_sale', 'ship_types_enabled', 'ship_quick_enabled', 'stock_public_low', 'stock_admin_total', 'review_remind', 'item_ext_link', 'zone_fee_each_seller', 'ship_weight', 'cfdi_enabled'];
 	protected const FLOAT_FIELDS = ['credit_rate' => [0, 100], 'market_commission' => [0, 100]];
 	protected const INT_FIELDS = [
 		'pending_minutes' => [10, 1440],
@@ -2166,6 +2166,17 @@ class Admin extends Base
 						}
 					}
 				}
+				if (is_array($zone_row['wtiers'] ?? null))
+				{
+					foreach ($zone_row['wtiers'] as $tier_index => $tier_row)
+					{
+						if (is_array($tier_row))
+						{
+							$zones[$zone_index]['wtiers'][$tier_index]['from'] = \Zittme\Modules\Commerce\Models\Weight::toInput((int)($tier_row['from'] ?? 0));
+							$zones[$zone_index]['wtiers'][$tier_index]['fee'] = MoneyModel::minorToInput((int)($tier_row['fee'] ?? 0));
+						}
+					}
+				}
 			}
 		}
 		\Context::set('zmc_zones_display', json_encode($zones, \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES));
@@ -2579,6 +2590,10 @@ class Admin extends Base
 		{
 			\Zittme\Framework\DB::getInstance()->query('UPDATE commerce_item SET ext_url = ? WHERE item_srl = ?', [ItemModel::cleanExtUrl((string)\Context::get('ext_url')), $item_srl]);
 		}
+		if (\Context::get('weight') !== null)
+		{
+			\Zittme\Modules\Commerce\Models\Weight::saveItem($item_srl, \Context::get('weight'));
+		}
 		if (\Context::get('seller_category_srl') !== null && SellerModel::schemaReady())
 		{
 			$saved_seller_srl = (int)(ItemModel::get($item_srl)->seller_srl ?? 0);
@@ -2660,6 +2675,10 @@ class Admin extends Base
 					'stock' => max(0, (int)($opt_row['stock'] ?? 0)),
 					'sku' => mb_substr(trim((string)($opt_row['sku'] ?? '')), 0, 80),
 				]);
+				if (array_key_exists('weight', $opt_row))
+				{
+					\Zittme\Modules\Commerce\Models\Weight::saveOption($opt_srl, $opt_row['weight']);
+				}
 			}
 			ItemModel::syncSoldout($item_srl);
 		}
@@ -2863,8 +2882,9 @@ class Admin extends Base
 			return new \BaseObject(-1, lang('commerce.admin_msg_7'));
 		}
 
+		$new_option_srl = getNextSequence();
 		executeQuery('commerce.insertOption', (object)[
-			'option_srl' => getNextSequence(),
+			'option_srl' => $new_option_srl,
 			'item_srl' => $item_srl,
 			'option_label' => self::langValue('option_label', mb_substr($label, 0, 250)),
 			'option_type' => \Context::get('option_type') === 'extra' ? 'extra' : 'basic',
@@ -2875,6 +2895,10 @@ class Admin extends Base
 			'status' => 'Y',
 			'regdate' => self::now(),
 		]);
+		if (\Context::get('weight') !== null)
+		{
+			\Zittme\Modules\Commerce\Models\Weight::saveOption((int)$new_option_srl, \Context::get('weight'));
+		}
 		executeQuery('commerce.updateItem', (object)[
 			'item_srl' => $item_srl,
 			'has_options' => 'Y',
@@ -2910,6 +2934,10 @@ class Admin extends Base
 			'sku' => mb_substr(trim((string)\Context::get('sku')), 0, 80),
 			'list_order' => (int)\Context::get('list_order'),
 		]);
+		if (\Context::get('weight') !== null)
+		{
+			\Zittme\Modules\Commerce\Models\Weight::saveOption($option_srl, \Context::get('weight'));
+		}
 		if ($item_srl > 0)
 		{
 			executeQuery('commerce.updateItem', (object)[
@@ -3166,6 +3194,23 @@ class Admin extends Base
 								}
 								unset($zone_tier);
 							}
+							if (is_array($zone_row['wtiers'] ?? null))
+							{
+								$weight_tiers = [];
+								foreach ($zone_row['wtiers'] as $weight_tier)
+								{
+									$weight_from = is_array($weight_tier) ? \Zittme\Modules\Commerce\Models\Weight::toGrams($weight_tier['from'] ?? '') : null;
+									if ($weight_from !== null)
+									{
+										$weight_tiers[] = ['from' => $weight_from, 'fee' => MoneyModel::inputToMinor($weight_tier['fee'] ?? 0)];
+									}
+								}
+								$zone_row['wtiers'] = $weight_tiers;
+								if (!count($weight_tiers))
+								{
+									unset($zone_row['wtiers']);
+								}
+							}
 						}
 					}
 					unset($zone_row);
@@ -3368,6 +3413,27 @@ class Admin extends Base
 	{
 		\Zittme\Modules\Commerce\Models\Timesale::delete((int)\Context::get('sale_srl'));
 		$this->setMessage('success_deleted');
+	}
+
+	public function dispCommerceAdminCfdi()
+	{
+		$status = (string)\Context::get('status');
+		\Context::set('cfdi_status', in_array($status, \Zittme\Modules\Commerce\Models\Cfdi::STATUSES, true) ? $status : '');
+		\Context::set('cfdi_list', \Zittme\Modules\Commerce\Models\Cfdi::getList($status, (int)\Context::get('page')));
+		\Context::set('cfdi_ready', \Zittme\Modules\Commerce\Models\Cfdi::ready());
+		\Context::set('cfdi_drivers', \Zittme\Modules\Commerce\Models\Cfdi::drivers());
+		$this->renderView('cfdi', 'cfdi');
+	}
+
+	public function procCommerceAdminCfdiStatus()
+	{
+		$ok = \Zittme\Modules\Commerce\Models\Cfdi::setStatus((int)\Context::get('cfdi_srl'), (string)\Context::get('cfdi_status'), (string)\Context::get('admin_memo'));
+		if (!$ok)
+		{
+			return new \BaseObject(-1, 'msg_invalid_request');
+		}
+		$this->setMessage('success_updated');
+		$this->setRedirectUrl(\Context::get('success_return_url') ?: getNotEncodedUrl('', 'act', 'dispCommerceConsole', 'p', 'cfdi'));
 	}
 
 	public function dispCommerceAdminPins()

@@ -1099,7 +1099,7 @@ class Front extends Base
 		\Context::set('pay_available', self::isPayAvailable());
 		$checkout_config = self::viewConfig();
 		$checkout_entries = array_values(array_filter((array)($resolved->items ?? []), function ($e) { return empty($e->blocked); }));
-		$checkout_config->ship_extra_zones = \Zittme\Modules\Commerce\Models\Delivery::effectiveZones($checkout_entries, (int)($resolved->item_total_listed ?? $resolved->item_total));
+		$checkout_config->ship_extra_zones = \Zittme\Modules\Commerce\Models\Delivery::effectiveZones($checkout_entries, (int)($resolved->item_total_listed ?? $resolved->item_total), \Zittme\Modules\Commerce\Models\Weight::orderGrams($checkout_entries));
 		\Context::set('shop_config', $checkout_config);
 		\Context::set('ship_quick_available', \Zittme\Modules\Commerce\Models\Delivery::quickAvailable($checkout_entries));
 		\Context::set('ship_quick_note', \Zittme\Modules\Commerce\Models\Delivery::quickText());
