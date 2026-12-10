@@ -4,7 +4,7 @@ namespace Zittme\Modules\Commerce\Models;
 
 class Staff
 {
-	public const PERMS = ['orders', 'claims', 'qna', 'items', 'promos', 'stats', 'display', 'config', 'export'];
+	public const PERMS = ['orders', 'claims', 'qna', 'items', 'promos', 'stats', 'display', 'config', 'export', 'deposit'];
 
 	public const ROLES = ['sub', 'manager'];
 
@@ -24,6 +24,7 @@ class Staff
 		'dispCommerceAdminShipping' => 'orders',
 		'procCommerceAdminBulkShipping' => 'orders',
 		'procCommerceAdminUpdateOrder' => 'orders',
+		'procCommerceAdminConfirmDeposit' => 'orders+deposit',
 		'procCommerceAdminDeleteOrders' => '@sub',
 		'dispCommerceAdminExportOrders' => 'orders+export',
 

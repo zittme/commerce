@@ -2752,6 +2752,7 @@ class Admin extends Base
 		{
 			\Zittme\Framework\DB::getInstance()->query('DELETE FROM commerce_item_option WHERE item_srl = ?', $item_srl);
 			executeQuery('commerce.deleteItem', (object)['item_srl' => $item_srl]);
+			\Zittme\Modules\Commerce\Models\Cart::removeItem($item_srl);
 			$this->setMessage('success_deleted');
 		}
 		$this->setRedirectUrl(\Context::get('success_return_url') ?: getNotEncodedUrl('', 'module', 'admin', 'act', 'dispCommerceAdminItems'));
@@ -3689,6 +3690,46 @@ class Admin extends Base
 		}
 		$this->add('done', $done);
 		$this->add('failed', $failed);
+	}
+
+	public function procCommerceAdminConfirmDeposit()
+	{
+		$order = OrderModel::get((int)\Context::get('order_srl'));
+		$pay_order_srl = $order ? (int)($order->pay_order_srl ?? 0) : 0;
+		if (!$pay_order_srl || !class_exists('\\Zittme\\Modules\\Zittme_pay\\PayService'))
+		{
+			return new \BaseObject(-1, 'msg_shop_order_not_found');
+		}
+		$pay_order = \Zittme\Modules\Zittme_pay\Models\Order::get($pay_order_srl);
+		if (!$pay_order)
+		{
+			return new \BaseObject(-1, 'msg_shop_order_not_found');
+		}
+		if (!in_array($pay_order->status, \Zittme\Modules\Zittme_pay\Models\Order::OPEN_STATUSES, true))
+		{
+			return new \BaseObject(-1, 'zittme_pay.msg_not_pending');
+		}
+
+		$confirmed = \Zittme\Modules\Zittme_pay\PayService::markPaid($pay_order, [
+			'gateway' => $pay_order->gateway ?: 'banktransfer',
+		]);
+		$logged_info = \Context::get('logged_info');
+		\Zittme\Modules\Zittme_pay\Models\Log::add([
+			'order_srl' => (int)$pay_order->order_srl,
+			'order_code' => $pay_order->order_code,
+			'gateway' => $pay_order->gateway,
+			'action' => 'approve',
+			'amount' => (int)$pay_order->amount,
+			'response_data' => ($confirmed ? 'deposit confirmed by commerce staff #' : 'deposit confirm ignored (already settled) #') . (int)($logged_info->member_srl ?? 0),
+			'result' => $confirmed ? 'S' : 'F',
+		]);
+		if (!$confirmed)
+		{
+			return new \BaseObject(-1, 'zittme_pay.msg_already_settled');
+		}
+
+		$this->setMessage('zittme_pay.msg_deposit_confirmed');
+		$this->setRedirectUrl(\Context::get('success_return_url') ?: getNotEncodedUrl('', 'mid', '', 'p', '', 'module', 'admin', 'act', 'dispCommerceAdminOrderView', 'order_srl', (int)$order->order_srl));
 	}
 
 	public function procCommerceAdminUpdateOrder()

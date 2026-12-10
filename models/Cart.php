@@ -155,7 +155,47 @@ class Cart
 			return [];
 		}
 		$data = is_array($output->data) ? $output->data : [$output->data];
-		return array_values(array_filter($data, function($row) { return !empty($row->cart_srl); }));
+		$data = array_values(array_filter($data, function($row) { return !empty($row->cart_srl); }));
+		return self::dropOrphans($data);
+	}
+
+	protected static function dropOrphans(array $rows): array
+	{
+		$item_srls = array_values(array_unique(array_map(function($row) { return (int)$row->item_srl; }, $rows)));
+		if (!count($item_srls))
+		{
+			return $rows;
+		}
+		$db = \Zittme\Framework\DB::getInstance();
+		$st = $db->query('SELECT item_srl FROM commerce_item WHERE item_srl IN (' . implode(',', array_fill(0, count($item_srls), '?')) . ')', $item_srls);
+		if (!$st)
+		{
+			return $rows;
+		}
+		$alive = array_map('intval', $st->fetchAll(\PDO::FETCH_COLUMN));
+		$kept = [];
+		$gone = [];
+		foreach ($rows as $row)
+		{
+			if (in_array((int)$row->item_srl, $alive, true))
+			{
+				$kept[] = $row;
+			}
+			else
+			{
+				$gone[] = (int)$row->cart_srl;
+			}
+		}
+		if (count($gone))
+		{
+			$db->query('DELETE FROM commerce_cart WHERE cart_srl IN (' . implode(',', array_fill(0, count($gone), '?')) . ')', $gone);
+		}
+		return $kept;
+	}
+
+	public static function removeItem(int $item_srl): void
+	{
+		\Zittme\Framework\DB::getInstance()->query('DELETE FROM commerce_cart WHERE item_srl = ?', [$item_srl]);
 	}
 
 	public static function resolve(?object $owner = null): object

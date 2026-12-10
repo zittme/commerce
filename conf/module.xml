@@ -122,6 +122,7 @@
 		<action name="dispCommerceAdminShipping" class="Controllers\Admin" permission="member" />
 		<action name="procCommerceAdminBulkShipping" class="Controllers\Admin" permission="member" />
 		<action name="procCommerceAdminUpdateOrder" class="Controllers\Admin" permission="member" />
+		<action name="procCommerceAdminConfirmDeposit" class="Controllers\Admin" permission="member" />
 		<action name="procCommerceAdminUpdateClaim" class="Controllers\Admin" permission="member" />
 		<action name="procCommerceAdminInsertCoupon" class="Controllers\Admin" permission="member" />
 		<action name="procCommerceAdminDeleteCoupon" class="Controllers\Admin" permission="member" />

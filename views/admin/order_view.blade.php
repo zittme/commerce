@@ -17,11 +17,11 @@
 					<a href="{{ getUrl('', 'mid', '', 'p', '', 'module', 'admin', 'act', 'dispZittme_payAdminOrderView', 'order_srl', $pay_order->order_srl) }}" target="_blank"><strong>{{ $pay_order->order_code }}</strong></a>
 					<span class="rsva-st {{ $pay_order->status === 'paid' ? 'rsva-st-confirmed' : ($pay_order->status === 'pending' ? 'rsva-st-hold' : '') }}">{{ ['ready'=>lang('commerce.st_pay_ready'),'pending'=>lang('commerce.st_pay_pending'),'paid'=>lang('commerce.st_order_paid'),'cancelled'=>lang('commerce.st_order_cancelled'),'partial_cancelled'=>lang('commerce.st_pay_partial'),'failed'=>lang('commerce.st_order_failed'),'expired'=>lang('commerce.st_order_expired')][$pay_order->status] ?? $pay_order->status }}</span>
 					<small style="color:#8b95a1">{{ $pay_order->gateway }}</small>
-					@if (in_array($pay_order->status, ['ready', 'pending'], true))
+					@if (in_array($pay_order->status, ['ready', 'pending'], true) && \Zittme\Modules\Commerce\Models\Staff::can('orders+deposit'))
 					<form action="./" method="post" style="display:inline" onsubmit="return confirm('{{ lang('commerce.adm_deposit_confirm_ask') }}')">
-						<input type="hidden" name="module" value="zittme_pay" />
-						<input type="hidden" name="act" value="procZittme_payAdminConfirmDeposit" />
-						<input type="hidden" name="order_srl" value="{{ $pay_order->order_srl }}" />
+						<input type="hidden" name="module" value="admin" />
+						<input type="hidden" name="act" value="procCommerceAdminConfirmDeposit" />
+						<input type="hidden" name="order_srl" value="{{ $order->order_srl }}" />
 						<input type="hidden" name="success_return_url" value="{{ $rsva_return }}" />
 						<button type="submit" class="rsva-btn rsva-btn-sm rsva-btn-primary">{{ lang('commerce.admin_order_view_4') }}</button>
 					</form>

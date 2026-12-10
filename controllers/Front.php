@@ -858,7 +858,18 @@ class Front extends Base
 		}
 		\Context::set('adult_verify_url', $adult_verify_url);
 		\Context::set('cart_count', count(CartModel::rows()));
-		\Context::set('shop_config', self::viewConfig());
+		$item_view_config = self::viewConfig();
+		$item_ship_seller = (int)($item->seller_srl ?? 0);
+		if (\Zittme\Modules\Commerce\Models\Seller::isOpen() && !\Zittme\Modules\Commerce\Models\Seller::isOperator($item_ship_seller))
+		{
+			$item_ship_row = \Zittme\Modules\Commerce\Models\Seller::get($item_ship_seller);
+			if ($item_ship_row)
+			{
+				$item_view_config->default_ship_fee = (int)($item_ship_row->ship_fee ?? 0);
+				$item_view_config->free_ship_over = (int)($item_ship_row->free_ship_over ?? 0);
+			}
+		}
+		\Context::set('shop_config', $item_view_config);
 		$this->setShopContext([$item]);
 		self::setRecentItems((int)$item->item_srl);
 		$this->addItemStructuredData($item, $item_disp['effective'], $item_disp_currency, $reviews);

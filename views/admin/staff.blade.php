@@ -112,7 +112,7 @@ $st_audit_url = getUrl('', 'module', '', 'mid', '', 'act', 'dispCommerceConsole'
 				<label class="st-l">{{ lang('commerce.st_col_perms') }}</label>
 				<div class="st-perms">
 					@foreach ($staff_perms as $st_p)
-					<label class="{{ $st_p === 'export' ? 'is-key' : '' }}"><input type="checkbox" name="perms[]" value="{{ $st_p }}" /> {{ $st_perm_labels[$st_p] }}</label>
+					<label class="{{ in_array($st_p, ['export', 'deposit'], true) ? 'is-key' : '' }}"><input type="checkbox" name="perms[]" value="{{ $st_p }}" /> {{ $st_perm_labels[$st_p] }}</label>
 					@endforeach
 				</div>
 			</div>
