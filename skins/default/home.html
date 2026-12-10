@@ -106,7 +106,8 @@
 	@if (count($shp_main_promos))
 	<nav class="shp-shortcuts">
 		@foreach ($shp_main_promos as $shp_sc)
-		<a href="{{ getUrl('', 'mid', $mid, 'v', 'promo', 'p', $shp_sc->slug) }}">
+		@php $shp_ln = \Zittme\Modules\Commerce\Models\Promotion::linkOf($shp_sc, (string)$mid); @endphp
+		<a href="{{ $shp_ln['url'] }}" @if ($shp_ln['blank']) target="_blank" rel="noopener" @endif>
 			<img src="{{ escape($shp_sc->banner_data['logo']) }}" alt="" loading="lazy" />
 			<span>{{ $shp_sc->title }}</span>
 		</a>
@@ -127,7 +128,7 @@
 				</div>
 				<div class="shp-promo-cards">
 					@foreach ($home_promotions as $shp_pm)
-					<a class="shp-promo-card align-{{ in_array($shp_pm->banner_data['align'] ?? 'left', ['center', 'right'], true) ? $shp_pm->banner_data['align'] : 'left' }}" href="{{ getUrl('', 'mid', $mid, 'v', 'promo', 'p', $shp_pm->slug) }}" style="{{ $shp_pm->banner_data['bg_style'] ?? '' }}">
+					<a class="shp-promo-card align-{{ in_array($shp_pm->banner_data['align'] ?? 'left', ['center', 'right'], true) ? $shp_pm->banner_data['align'] : 'left' }}" href="{{ $shp_pm->banner_data['link_url'] ?: getUrl('', 'mid', $mid, 'v', 'promo', 'p', $shp_pm->slug) }}" @if ($shp_pm->banner_data['link_target'] === 'blank') target="_blank" rel="noopener" @endif style="{{ $shp_pm->banner_data['bg_style'] ?? '' }}">
 						<span class="shp-promo-card-copy {{ ($shp_pm->banner_data['shadow'] ?? 'Y') === 'N' ? 'no-shadow' : '' }}" style="color:{{ $shp_pm->banner_data['text_color'] ?? '#ffffff' }}">
 							<strong>{!! $shp_pm->banner_data['title_html'] ?? escape($shp_pm->title) !!}</strong>
 							@if (!empty($shp_pm->banner_data['text']))<span>{!! $shp_pm->banner_data['text_html'] ?? escape($shp_pm->banner_data['text']) !!}</span>@endif

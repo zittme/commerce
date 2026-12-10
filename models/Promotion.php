@@ -175,6 +175,25 @@ class Promotion
 		$bn['title_html'] = \Zittme\Modules\Commerce\Controllers\Front::escapeAllowBr((string)($promo->title ?? ''));
 		$bn['text'] = Lang::text((string)($bn['text'] ?? ''));
 		$bn['text_html'] = \Zittme\Modules\Commerce\Controllers\Front::escapeAllowBr((string)$bn['text']);
+		$bn['link_url'] = self::cleanLink((string)($bn['link_url'] ?? ''));
+		$bn['link_target'] = ($bn['link_url'] !== '' && ($bn['link_target'] ?? '') === 'blank') ? 'blank' : 'self';
 		return $bn;
+	}
+
+	public static function cleanLink(string $url): string
+	{
+		$url = trim($url);
+		if ($url === '' || preg_match('/[\s"\'<>]/', $url)) return '';
+		return preg_match('#^(https?://[^/]|/(?!/))#i', $url) ? $url : '';
+	}
+
+	public static function linkOf(?object $promo, string $mid): array
+	{
+		$bn = (isset($promo->banner_data) && is_array($promo->banner_data)) ? $promo->banner_data : self::bannerOf($promo);
+		if (($bn['link_url'] ?? '') !== '')
+		{
+			return ['url' => $bn['link_url'], 'blank' => ($bn['link_target'] ?? 'self') === 'blank'];
+		}
+		return ['url' => getUrl('', 'mid', $mid, 'v', 'promo', 'p', $promo->slug ?? ''), 'blank' => false];
 	}
 }

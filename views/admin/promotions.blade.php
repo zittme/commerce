@@ -132,6 +132,18 @@ $pm_list_url = getUrl('', 'module', '', 'mid', '', 'act', 'dispCommerceConsole',
 					<div><input type="text" name="slug" id="pmSlug" value="{{ $promo_edit->slug }}" /><p class="pm-hint">{{ lang('commerce.pm_slug_hint') }}</p></div>
 				</div>
 			</details>
+			<div class="pm-row">
+				<label for="pmLink">{{ lang('commerce.pm_link') }}</label>
+				<div>
+					<input type="text" id="pmLink" value="{{ $pm_bn['link_url'] ?? '' }}" placeholder="https://" />
+					<input type="hidden" id="pmLinkTarget" value="{{ ($pm_bn['link_target'] ?? '') === 'blank' ? 'blank' : 'self' }}" />
+					<div class="pm-seg" data-for="pmLinkTarget" style="margin-top:6px">
+						<button type="button" data-v="self" class="{{ ($pm_bn['link_target'] ?? '') !== 'blank' ? 'is-on' : '' }}">{{ lang('commerce.pm_link_self') }}</button>
+						<button type="button" data-v="blank" class="{{ ($pm_bn['link_target'] ?? '') === 'blank' ? 'is-on' : '' }}">{{ lang('commerce.pm_link_blank') }}</button>
+					</div>
+					<p class="pm-hint">{{ lang('commerce.pm_link_hint') }}</p>
+				</div>
+			</div>
 		</section>
 
 		<section class="pm-sec">
@@ -437,6 +449,7 @@ $pm_list_url = getUrl('', 'module', '', 'mid', '', 'act', 'dispCommerceConsole',
 				image: $('pmImg').value.trim(), point_image: $('pmPoint').value.trim(), logo: $('pmLogo').value.trim(),
 				main: $('pmMain').checked ? 'Y' : 'N', text_color: $('pmTextColor').value,
 				shadow: $('pmShadow').checked ? 'Y' : 'N', text: langValue($('pmText')),
+				link_url: $('pmLink').value.trim(), link_target: $('pmLinkTarget').value,
 				align: $('pmAlign').value, point_align: $('pmPointAlign').value
 			};
 		}
