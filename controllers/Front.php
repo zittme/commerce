@@ -42,6 +42,7 @@ class Front extends Base
 
 		$badge_map = BadgeModel::getMap(true);
 		\Context::set('shop_badge_map', $badge_map);
+		$condition_on = (self::config()->item_condition ?? 'N') === 'Y';
 
 		$brand_mid = (string)($this->module_info->mid ?? '');
 		BrandModel::attach($items, $brand_mid);
@@ -77,6 +78,10 @@ class Front extends Base
 			}
 			// badges 는 번호 문자열 컬럼이다. 덮어쓰면 다음 호출에서 형이 어긋난다
 			$shop_item->badge_list = BadgeModel::ofItem($shop_item, $badge_map);
+			if ($condition_on && ($shop_item->item_condition ?? '') === 'used')
+			{
+				array_unshift($shop_item->badge_list, (object)['badge_srl' => 0, 'title' => lang('commerce.item_condition_used'), 'bg_color' => '', 'color' => '']);
+			}
 
 			$disp = ItemModel::displayPrices($shop_item, $now);
 			$shop_item->disp_currency = $now;
@@ -563,7 +568,7 @@ class Front extends Base
 		}
 
 		$args->page = max(1, (int)\Context::get('page'));
-		$args->list_count = ($sale_only || $sort === 'review') ? 200 : 24;
+		$args->list_count = ($sale_only || $sort === 'review') ? 200 : max(4, min(100, (int)(self::config()->list_count ?? 24)));
 
 		$output = executeQuery('commerce.getItemList', $args);
 		$items = ($output->toBool() && !empty($output->data)) ? (is_array($output->data) ? $output->data : [$output->data]) : [];

@@ -339,6 +339,10 @@ html { scroll-behavior: smooth; }
 .shp-paging a, .shp-paging span { display: inline-flex; align-items: center; justify-content: center; min-width: 34px; height: 34px; padding: 0 8px; border: 1px solid var(--shp-border, #e3e6eb); border-radius: 9px; font-size: 13.5px; color: var(--shp-text, #333d4b); background: var(--shp-card); }
 .shp-paging a:hover { border-color: var(--shp-brand, #2677e3); color: var(--shp-brand, #2677e3); }
 .shp-paging .is-on { border-color: var(--shp-brand, #2677e3); background: var(--shp-brand, #2677e3); color: #fff; font-weight: 700; }
+.shp-more { display: flex; justify-content: center; margin-top: 26px; }
+.shp-more-btn { display: inline-flex; align-items: center; justify-content: center; min-width: 200px; height: 44px; padding: 0 26px; border: 1px solid var(--shp-border, #e3e6eb); border-radius: 999px; background: var(--shp-card, #fff); color: var(--shp-text, #333d4b); font-size: 14px; font-weight: 700; text-decoration: none; }
+.shp-more-btn:hover { border-color: var(--shp-brand, #2677e3); color: var(--shp-brand, #2677e3); }
+.shp-more-btn.is-busy { opacity: .55; pointer-events: none; }
 
 .shp .shp-home-nav a { color: var(--shp-sub, #8b95a1); text-decoration: none; }
 .shp .shp-home-nav a:hover { color: var(--shp-brand, #2677e3); border-bottom-color: color-mix(in srgb, var(--shp-brand, #2677e3) 45%, transparent); }

@@ -50,7 +50,7 @@ class Admin extends Base
 		'privacy_text', 'privacy_version', 'retention_days',
 		'biz_name', 'biz_ceo', 'biz_number', 'biz_address', 'biz_tel', 'biz_note', 'biz_logo',
 		'biz_tax_mode', 'vat_rate', 'price_includes_tax', 'base_country', 'allow_overseas', 'address_mode', 'address_delete', 'category_cascade',
-		'use_phone_cc', 'require_state', 'use_coupon', 'use_credit', 'auto_confirm_days', 'review_remind', 'item_ext_link', 'zone_fee_each_seller', 'ship_weight', 'cfdi_enabled',
+		'use_phone_cc', 'require_state', 'use_coupon', 'use_credit', 'auto_confirm_days', 'review_remind', 'item_ext_link', 'item_condition', 'list_count', 'list_paging', 'zone_fee_each_seller', 'ship_weight', 'cfdi_enabled',
 		'currencies', 'currency_fallback',
 		'notify_admin', 'notify_admin_email', 'notify_admin_group',
 		'notify_low_stock', 'low_stock_default', 'stock_public_low', 'stock_admin_total',
@@ -61,13 +61,14 @@ class Admin extends Base
 	];
 
 	protected const BOOLEAN_FIELDS = ['enabled', 'market_apply', 'market_item_review', 'seller_item_in_store', 'seller_badge', 'adult_verify_button', 'show_seller_on_card', 'short_shop_url', 'allow_guest', 'notify_admin', 'item_sticky', 'currency_code_prefix',
-		'home_show_recommend', 'home_show_new', 'home_show_popular', 'home_show_sale', 'ship_types_enabled', 'ship_quick_enabled', 'stock_public_low', 'stock_admin_total', 'review_remind', 'item_ext_link', 'zone_fee_each_seller', 'ship_weight', 'cfdi_enabled'];
+		'home_show_recommend', 'home_show_new', 'home_show_popular', 'home_show_sale', 'ship_types_enabled', 'ship_quick_enabled', 'stock_public_low', 'stock_admin_total', 'review_remind', 'item_ext_link', 'item_condition', 'zone_fee_each_seller', 'ship_weight', 'cfdi_enabled'];
 	protected const FLOAT_FIELDS = ['credit_rate' => [0, 100], 'market_commission' => [0, 100]];
 	protected const INT_FIELDS = [
 		'pending_minutes' => [10, 1440],
 		'claim_days' => [0, 90],
 		'retention_days' => [0, 3650],
 		'home_count' => [4, 24],
+		'list_count' => [4, 100],
 		'ship_days_normal' => [1, 14],
 		'seller_group_srl' => [0, 2147483647],
 	];
@@ -2594,6 +2595,10 @@ class Admin extends Base
 		{
 			\Zittme\Modules\Commerce\Models\Weight::saveItem($item_srl, \Context::get('weight'));
 		}
+		if (\Context::get('item_condition') !== null && (self::config()->item_condition ?? 'N') === 'Y' && \DB::getInstance()->isColumnExists('commerce_item', 'item_condition'))
+		{
+			\Zittme\Framework\DB::getInstance()->query('UPDATE commerce_item SET item_condition = ? WHERE item_srl = ?', [\Context::get('item_condition') === 'used' ? 'used' : 'new', $item_srl]);
+		}
 		if (\Context::get('seller_category_srl') !== null && SellerModel::schemaReady())
 		{
 			$saved_seller_srl = (int)(ItemModel::get($item_srl)->seller_srl ?? 0);
@@ -3134,6 +3139,10 @@ class Admin extends Base
 			elseif ($key === 'ship_fee_mode')
 			{
 				$value = $value === 'flat' ? 'flat' : 'zone';
+			}
+			elseif ($key === 'list_paging')
+			{
+				$value = $value === 'more' ? 'more' : 'page';
 			}
 			elseif ($key === 'shop_main')
 			{
@@ -4140,6 +4149,14 @@ class Admin extends Base
 				continue;
 			}
 			$save->{$key} = $data->{$key};
+		}
+		if (\Context::get('ship_fee') !== null)
+		{
+			$save->ship_fee = max(0, min(100000000, MoneyModel::inputToMinor(\Context::get('ship_fee'))));
+		}
+		if (\Context::get('free_ship_over') !== null)
+		{
+			$save->free_ship_over = max(0, min(10000000000, MoneyModel::inputToMinor(\Context::get('free_ship_over'))));
 		}
 		if (isset($save->shop_name) && $save->shop_name === '')
 		{

@@ -93,6 +93,7 @@ class Install extends Base
 		['commerce_order', 'lang', 'varchar', 10],
 		['commerce_item', 'weight', 'int', null],
 		['commerce_item_option', 'weight', 'varchar', 12],
+		['commerce_item', 'item_condition', 'varchar', 10],
 	];
 
 	public const ADDED_INDEXES = [

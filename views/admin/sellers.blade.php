@@ -164,6 +164,12 @@ $mk_default_text = rtrim(rtrim(number_format((float)$mk_default_rate, 2, '.', ''
 					</div>
 					@endif
 					@endforeach
+					<h4>{{ lang('commerce.mk_ship_policy') }}</h4>
+					<div class="mk-edit-grid">
+						<label><span>{{ lang('commerce.mk_f_ship_fee') }}</span><input type="text" inputmode="decimal" name="ship_fee" value="{{ \Zittme\Modules\Commerce\Models\Money::minorToInput((int)$s->ship_fee) }}" /></label>
+						<label><span>{{ lang('commerce.mk_f_free_over') }}</span><input type="text" inputmode="decimal" name="free_ship_over" value="{{ (int)$s->free_ship_over > 0 ? \Zittme\Modules\Commerce\Models\Money::minorToInput((int)$s->free_ship_over) : '' }}" placeholder="0" /></label>
+					</div>
+					<p class="mk-sub">{{ sprintf(lang('commerce.mk_ship_policy_help'), shop_money_base((int)($shop_config->default_ship_fee ?? 0))) }}</p>
 					<div class="mk-edit-foot"><button type="submit" class="rsva-btn rsva-btn-sm rsva-btn-primary">{{ lang('commerce.mk_save') }}</button></div>
 				</form>
 				<div class="mk-delete">
