@@ -22,6 +22,8 @@ class Config
 
 		'ship_fee_mode' => 'zone',
 
+		'ship_zone_combine' => 'max',
+
 		'default_ship_fee' => 3000,
 
 		'free_ship_over' => 50000,

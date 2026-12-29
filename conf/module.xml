@@ -44,6 +44,9 @@
 		<action name="dispCommerceConsole" class="Controllers\Console" standalone="true" />
 
 		<action name="dispCommerceAdminOrderInvoice" class="Controllers\Admin" permission="member" standalone="true" />
+		<action name="dispCommerceAdminLabelFile" class="Controllers\Admin" permission="member" standalone="true" />
+		<action name="procCommerceAdminUploadLabel" class="Controllers\Admin" permission="member" />
+		<action name="procCommerceAdminDeleteLabel" class="Controllers\Admin" permission="member" />
 
 		<action name="dispCommerceAdminExportOrders" class="Controllers\Admin" permission="member" standalone="true" />
 		<action name="dispCommerceAdminExportStats" class="Controllers\Admin" permission="member" standalone="true" />
@@ -135,6 +138,8 @@
 		<action name="procCommerceAdminSellerStatus" class="Controllers\Admin" permission="member" />
 		<action name="procCommerceAdminSellerCommission" class="Controllers\Admin" permission="member" />
 		<action name="procCommerceAdminUpdateSeller" class="Controllers\Admin" permission="member" />
+		<action name="procCommerceAdminPreviewSellerShip" class="Controllers\Admin" permission="member" />
+		<action name="procCommerceAdminBulkSellerShip" class="Controllers\Admin" permission="member" />
 		<action name="procCommerceAdminDeleteSeller" class="Controllers\Admin" permission="member" />
 		<action name="dispCommerceAdminExportSellers" class="Controllers\Admin" permission="member" />
 		<action name="dispCommerceAdminSettlements" class="Controllers\Admin" permission="member" />

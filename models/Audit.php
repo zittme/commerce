@@ -5,7 +5,7 @@ namespace Zittme\Modules\Commerce\Models;
 class Audit
 {
 	public const SKIP = [
-		'procCommerceAdminPreviewConfig', 'procCommerceAdminPreviewPromotion', 'procCommerceAdminPreviewBrand',
+		'procCommerceAdminPreviewConfig', 'procCommerceAdminPreviewSellerShip', 'procCommerceAdminPreviewPromotion', 'procCommerceAdminPreviewBrand',
 		'procCommerceAdminGetLangCodes', 'procCommerceAdminGetLangCode', 'procCommerceAdminUploadBanner', 'procCommerceAdminUploadItemImage',
 		'procCommerceSellerCenterPreviewDesign', 'procCommerceSellerCenterUpload',
 	];

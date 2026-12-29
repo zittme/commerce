@@ -193,6 +193,13 @@
 		</div>
 		@endif
 	</div>
+	@foreach ($inv->labels ?? [] as $zmi_lb)
+	@if ($zmi_lb->is_pdf)
+	<div class="zmi-label-pdf">{{ sprintf(lang('commerce.label_pdf_note'), $order->order_code) }} <a href="{{ $zmi_lb->url }}" target="_blank" rel="noopener">{{ $zmi_lb->name }}</a></div>
+	@else
+	<div class="zmi-sheet zmi-label"><img src="{{ $zmi_lb->url }}" alt="{{ $zmi_lb->name }}" /></div>
+	@endif
+	@endforeach
 	@endforeach
 </div>
 
@@ -311,8 +318,15 @@
 	.zmi-sheet { transform: scale(calc((100vw - 24px) / 210mm)); transform-origin: top center; margin-bottom: calc(20px - 297mm * (1 - (100vw - 24px) / 210mm)); }
 }
 
+.zmi-label { display: flex; align-items: flex-start; justify-content: center; }
+.zmi-label img { display: block; max-width: 100%; max-height: 273mm; width: auto; height: auto; object-fit: contain; }
+.zmi-label-pdf { width: 210mm; max-width: calc(100vw - 24px); margin: 0 auto 20px; padding: 10px 14px; border: 1px dashed var(--zmi-line); border-radius: 6px; background: #fff; font-size: 12.5px; line-height: 1.6; color: var(--zmi-ink); box-sizing: border-box; }
+.zmi-label-pdf a { color: #2563eb; overflow-wrap: anywhere; }
+
 @media print {
 	@page { size: auto; margin: 12mm 12mm; }
+	.zmi-label-pdf { display: none; }
+	.zmi-label img { max-height: 270mm; }
 	.zmi-page { background: #fff; padding: 0; }
 	.zmi-toolbar { display: none; }
 	.zmi-sheet { width: auto; min-height: 0; margin: 0; padding: 0; box-shadow: none; transform: none; break-after: page; page-break-after: always; }

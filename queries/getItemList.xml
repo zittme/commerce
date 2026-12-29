@@ -30,6 +30,11 @@
 		<condition operation="equal" column="ship_fee_type" var="ship_fee_type" pipe="and" />
 		<condition operation="more" column="effective_price" var="eprice_min" pipe="and" />
 		<condition operation="less" column="effective_price" var="eprice_max" pipe="and" />
+		<condition operation="equal" column="item_condition" var="cond_equal" pipe="and" />
+		<group pipe="and">
+			<condition operation="equal" column="item_condition" var="cond_null" />
+			<condition operation="notequal" column="item_condition" var="cond_not" pipe="or" />
+		</group>
 	</conditions>
 	<navigation>
 		<index var="sort_index" default="list_order" order="order_type" />

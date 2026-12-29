@@ -340,8 +340,24 @@ class Front extends Base
 			'rating' => max(0, min(5, (int)\Context::get('rating'))),
 			'pmin' => trim((string)\Context::get('pmin')),
 			'pmax' => trim((string)\Context::get('pmax')),
+			'cond' => '',
 			'active' => 0,
 		];
+		$cond = (string)\Context::get('cond');
+		if ((self::config()->item_condition ?? 'N') === 'Y' && in_array($cond, ['new', 'used'], true))
+		{
+			$f->cond = $cond;
+			if ($cond === 'used')
+			{
+				$args->cond_equal = 'used';
+			}
+			else
+			{
+				$args->cond_null = new \Zittme\Framework\Parsers\DBQuery\NullValue;
+				$args->cond_not = 'used';
+			}
+			$f->active++;
+		}
 		if (count($f->ship))
 		{
 			$args->ship_type_list = implode(',', $f->ship);

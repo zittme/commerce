@@ -85,6 +85,48 @@
 	</div>
 	@endforeach
 
+	@if (is_array($order_labels ?? null))
+	<div class="rsva-panel ov-labels">
+		<h3>{{ lang('commerce.label_title') }}</h3>
+		<p class="ov-labels-help">{{ lang('commerce.label_help') }}</p>
+		@if (count($order_labels))
+		<ul class="ov-labels-list">
+			@foreach ($order_labels as $ov_lb)
+			<li>
+				<span class="ov-labels-kind">{{ $ov_lb->is_pdf ? 'PDF' : 'IMG' }}</span>
+				<a href="{{ $ov_lb->url }}" target="_blank" rel="noopener" data-zmc-keep>{{ $ov_lb->name }}</a>
+				<span class="ov-labels-size">{{ number_format(max(1, round($ov_lb->size / 1024))) }} KB</span>
+				<form action="{{ getUrl('') }}" method="post" data-ask="{{ lang('commerce.label_ask_delete') }}" onsubmit="return confirm(this.dataset.ask)">
+					<input type="hidden" name="module" value="admin" /><input type="hidden" name="act" value="procCommerceAdminDeleteLabel" />
+					<input type="hidden" name="order_srl" value="{{ $order->order_srl }}" /><input type="hidden" name="key" value="{{ $ov_lb->key }}" />
+					<input type="hidden" name="success_return_url" value="{{ $rsva_return }}" />
+					<button type="submit" class="rsva-btn rsva-btn-sm">{{ lang('commerce.label_delete') }}</button>
+				</form>
+			</li>
+			@endforeach
+		</ul>
+		@endif
+		<form action="{{ getUrl('') }}" method="post" enctype="multipart/form-data" class="ov-labels-up">
+			<input type="hidden" name="module" value="admin" /><input type="hidden" name="act" value="procCommerceAdminUploadLabel" />
+			<input type="hidden" name="order_srl" value="{{ $order->order_srl }}" />
+			<input type="hidden" name="success_return_url" value="{{ $rsva_return }}" />
+			<input type="file" name="label_file" accept=".pdf,.jpg,.jpeg,.png,.webp" required />
+			<button type="submit" class="rsva-btn rsva-btn-sm rsva-btn-primary">{{ lang('commerce.label_upload') }}</button>
+		</form>
+	</div>
+	<style>
+	.ov-labels-help { margin: 0 0 10px; font-size: 12.5px; line-height: 1.6; color: var(--zmc-sub, #6b7684); }
+	.ov-labels-list { display: flex; flex-direction: column; gap: 6px; margin: 0 0 12px; padding: 0; list-style: none; }
+	.ov-labels-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 8px 10px; border: 1px solid var(--zmc-line, #e5e8ee); border-radius: 6px; font-size: 13px; }
+	.ov-labels-list li > a { flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere; color: var(--zmc-brand, #2677e3); }
+	.ov-labels-list form { margin: 0; }
+	.ov-labels-kind { flex: none; padding: 1px 6px; border-radius: 4px; background: var(--zmc-side, #efede8); font-size: 11px; font-weight: 700; color: var(--zmc-ink, #232a3b); }
+	.ov-labels-size { flex: none; font-size: 12px; color: var(--zmc-sub, #6b7684); }
+	.ov-labels-up { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; }
+	.ov-labels-up input[type=file] { flex: 1 1 220px; min-width: 0; max-width: 100%; font-size: 13px; }
+	</style>
+	@endif
+
 	@if (!empty($order_claims))
 	<div class="rsva-panel">
 		<h3>{{ lang('commerce.admin_order_view_11') }}</h3>

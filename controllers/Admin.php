@@ -43,7 +43,7 @@ class Admin extends Base
 
 	public const CONFIG_FIELDS = [
 		'enabled', 'market_mode', 'market_commission', 'market_apply', 'market_item_review', 'seller_item_in_store', 'seller_badge', 'adult_verify_button', 'code_prefix', 'allow_guest', 'pending_minutes',
-		'ship_fee_mode', 'default_ship_fee', 'free_ship_over', 'claim_days', 'ship_guide', 'claim_guide', 'item_sticky', 'currency_code_prefix', 'sweettracker_api_key', 'couriers',
+		'ship_fee_mode', 'ship_zone_combine', 'default_ship_fee', 'free_ship_over', 'claim_days', 'ship_guide', 'claim_guide', 'item_sticky', 'currency_code_prefix', 'sweettracker_api_key', 'couriers',
 		'shop_main', 'category_layout', 'item_image_size', 'show_shop_nav', 'show_search', 'show_admin_fab', 'home_show_recommend', 'home_show_new',
 		'home_show_popular', 'home_show_sale', 'home_count', 'home_banners', 'ship_extra_zones', 'show_seller_on_card', 'short_shop_url', 'seller_form', 'apply_terms', 'seller_group_srl',
 		'credit_rate', 'credit_min_use', 'review_credit_text', 'review_credit_photo',
@@ -1334,6 +1334,7 @@ class Admin extends Base
 		\Context::set('order', $order);
 		\Context::set('order_items', OrderModel::getItems($order_srl));
 		\Context::set('order_sellers', OrderModel::getSellerOrders($order_srl));
+		\Context::set('order_labels', StaffModel::seller() ? null : \Zittme\Modules\Commerce\Models\Label::listOf($order_srl));
 		$order_address = count($to_array($address_output)) ? $to_array($address_output)[0] : null;
 		\Context::set('order_address', $order_address);
 		// 템플릿에서 클래스를 직접 부르면 컴파일 시 네임스페이스 구분자가 유실된다
@@ -1563,6 +1564,74 @@ class Admin extends Base
 		exit;
 	}
 
+
+	protected static function labelOrder(): ?object
+	{
+		if (!StaffModel::isStaff() || StaffModel::seller())
+		{
+			return null;
+		}
+		$order = OrderModel::get((int)\Context::get('order_srl'));
+		return $order ?: null;
+	}
+
+	public function procCommerceAdminUploadLabel()
+	{
+		$order = self::labelOrder();
+		if (!$order)
+		{
+			return new \BaseObject(-1, 'msg_invalid_request');
+		}
+		$file = \Context::get('label_file');
+		if (!is_array($file))
+		{
+			return new \BaseObject(-1, lang('commerce.label_msg_fail'));
+		}
+		$error = \Zittme\Modules\Commerce\Models\Label::save((int)$order->order_srl, $file);
+		if ($error !== '')
+		{
+			return new \BaseObject(-1, lang($error));
+		}
+		$this->setMessage('success_registed');
+		$this->setRedirectUrl(\Context::get('success_return_url') ?: getNotEncodedUrl('', 'act', 'dispCommerceConsole', 'p', 'order_view', 'order_srl', (int)$order->order_srl));
+	}
+
+	public function procCommerceAdminDeleteLabel()
+	{
+		$order = self::labelOrder();
+		if (!$order || !\Zittme\Modules\Commerce\Models\Label::remove((int)$order->order_srl, (string)\Context::get('key')))
+		{
+			return new \BaseObject(-1, 'msg_invalid_request');
+		}
+		$this->setMessage('success_deleted');
+		$this->setRedirectUrl(\Context::get('success_return_url') ?: getNotEncodedUrl('', 'act', 'dispCommerceConsole', 'p', 'order_view', 'order_srl', (int)$order->order_srl));
+	}
+
+	public function dispCommerceAdminLabelFile()
+	{
+		$order = self::labelOrder();
+		if (!$order)
+		{
+			throw new \Zittme\Framework\Exceptions\NotPermitted;
+		}
+		$path = \Zittme\Modules\Commerce\Models\Label::path((int)$order->order_srl, (string)\Context::get('key'));
+		if ($path === '')
+		{
+			throw new \Zittme\Framework\Exceptions\TargetNotFound;
+		}
+		$ext = strtolower(pathinfo($path, \PATHINFO_EXTENSION));
+		while (ob_get_level())
+		{
+			ob_end_clean();
+		}
+		header('Content-Type: ' . (\Zittme\Modules\Commerce\Models\Label::TYPES[$ext] ?? 'application/octet-stream'));
+		header('Content-Length: ' . filesize($path));
+		header('Content-Disposition: inline; filename="label_' . preg_replace('/[^A-Za-z0-9_-]/', '', (string)$order->order_code) . '.' . $ext . '"');
+		header('X-Content-Type-Options: nosniff');
+		header('Cache-Control: private, no-store');
+		readfile($path);
+		exit;
+	}
 	public function dispCommerceAdminOrderInvoice()
 	{
 		if (!StaffModel::isStaff())
@@ -1648,6 +1717,7 @@ class Admin extends Base
 				'phone_text' => $address ? AddressModel::formatPhone($address) : '',
 				'country_name' => $address ? AddressModel::countryName((string)($address->country ?? 'KR')) : '',
 				'sellers' => $order_sellers,
+				'labels' => $print_seller ? [] : \Zittme\Modules\Commerce\Models\Label::listOf((int)$srl),
 				'tax' => TaxModel::breakdown(
 					self::config(),
 					$items,
@@ -3140,6 +3210,10 @@ class Admin extends Base
 			{
 				$value = $value === 'flat' ? 'flat' : 'zone';
 			}
+			elseif ($key === 'ship_zone_combine')
+			{
+				$value = $value === 'replace' ? 'replace' : 'max';
+			}
 			elseif ($key === 'list_paging')
 			{
 				$value = $value === 'more' ? 'more' : 'page';
@@ -4178,6 +4252,143 @@ class Admin extends Base
 		\Zittme\Modules\Commerce\Models\ApplyForm::storeExtra($seller_srl, $collected['extra']);
 		$this->setMessage('success_updated');
 		$this->setRedirectUrl(\Context::get('success_return_url') ?: getNotEncodedUrl('', 'act', 'dispCommerceConsole', 'p', 'sellers'));
+	}
+
+	protected static function bulkShipInput(): ?object
+	{
+		$fee_raw = trim((string)\Context::get('bulk_ship_fee'));
+		$free_raw = trim((string)\Context::get('bulk_free_over'));
+		$set = (object)[];
+		if ($fee_raw !== '')
+		{
+			$set->ship_fee = max(0, min(100000000, MoneyModel::inputToMinor($fee_raw)));
+		}
+		if ($free_raw !== '')
+		{
+			$set->free_ship_over = max(0, min(10000000000, MoneyModel::inputToMinor($free_raw)));
+		}
+		return count((array)$set) ? $set : null;
+	}
+
+	protected static function bulkShipTargets(): array
+	{
+		$db = \Zittme\Framework\DB::getInstance();
+		if ((string)\Context::get('bulk_scope') === 'filter')
+		{
+			$sql = 'SELECT * FROM commerce_seller WHERE member_srl > 0';
+			$params = [];
+			$status = (string)\Context::get('f_status');
+			if (in_array($status, SellerModel::STATUSES, true))
+			{
+				$sql .= ' AND status = ?';
+				$params[] = $status;
+			}
+			$keyword = trim((string)\Context::get('q'));
+			if ($keyword !== '')
+			{
+				$like = '%' . addcslashes($keyword, '%_\\') . '%';
+				$sql .= ' AND (shop_name LIKE ? OR biz_name LIKE ? OR biz_no LIKE ? OR shop_id LIKE ?)';
+				array_push($params, $like, $like, $like, $like);
+			}
+		}
+		else
+		{
+			$srls = \Context::get('seller_srls');
+			$srls = is_array($srls) ? $srls : explode(',', (string)$srls);
+			$srls = array_values(array_unique(array_filter(array_map('intval', $srls), function ($v) { return $v > 0; })));
+			if (!count($srls))
+			{
+				return [];
+			}
+			$sql = 'SELECT * FROM commerce_seller WHERE member_srl > 0 AND seller_srl IN (' . implode(',', array_fill(0, count($srls), '?')) . ')';
+			$params = $srls;
+		}
+		$st = $db->query($sql . ' ORDER BY seller_srl DESC', $params);
+		$rows = $st ? $st->fetchAll() : [];
+		return array_values(array_filter($rows, function ($row) { return !empty($row->seller_srl) && !SellerModel::isOperator((int)$row->seller_srl); }));
+	}
+
+	protected static function bulkShipCheck(): array
+	{
+		if (!StaffModel::isRoot() || !SellerModel::isOpen() || !SellerModel::schemaReady())
+		{
+			return [new \BaseObject(-1, 'msg_invalid_request'), null, []];
+		}
+		$set = self::bulkShipInput();
+		if (!$set)
+		{
+			return [new \BaseObject(-1, lang('commerce.mk_bulk_need_value')), null, []];
+		}
+		$targets = self::bulkShipTargets();
+		if (!count($targets))
+		{
+			return [new \BaseObject(-1, lang('commerce.mk_bulk_need_target')), null, []];
+		}
+		return [null, $set, $targets];
+	}
+
+	public function procCommerceAdminPreviewSellerShip()
+	{
+		[$error, $set, $targets] = self::bulkShipCheck();
+		if ($error)
+		{
+			return $error;
+		}
+		$base = MoneyModel::base();
+		$money = function (int $v) use ($base) { return MoneyModel::format($v, $base); };
+		$free = function (int $v) use ($money) { return $v > 0 ? $money($v) : lang('commerce.mk_bulk_free_none'); };
+		$rows = [];
+		$changed = 0;
+		foreach ($targets as $row)
+		{
+			$fee_before = (int)$row->ship_fee;
+			$free_before = (int)$row->free_ship_over;
+			$fee_after = isset($set->ship_fee) ? (int)$set->ship_fee : $fee_before;
+			$free_after = isset($set->free_ship_over) ? (int)$set->free_ship_over : $free_before;
+			$same = $fee_before === $fee_after && $free_before === $free_after;
+			if (!$same)
+			{
+				$changed++;
+			}
+			$rows[] = [
+				'seller_srl' => (int)$row->seller_srl,
+				'shop_name' => (string)$row->shop_name,
+				'status' => lang('commerce.mk_st_' . $row->status),
+				'fee_before' => $money($fee_before),
+				'fee_after' => $money($fee_after),
+				'free_before' => $free($free_before),
+				'free_after' => $free($free_after),
+				'same' => $same,
+			];
+		}
+		$this->add('rows', $rows);
+		$this->add('seller_srls', implode(',', array_column($rows, 'seller_srl')));
+		$this->add('summary', sprintf(lang('commerce.mk_bulk_summary'), number_format(count($rows)), number_format($changed)));
+	}
+
+	public function procCommerceAdminBulkSellerShip()
+	{
+		\Context::set('bulk_scope', 'picked');
+		[$error, $set, $targets] = self::bulkShipCheck();
+		if ($error)
+		{
+			return $error;
+		}
+		$done = 0;
+		foreach ($targets as $row)
+		{
+			$save = clone $set;
+			if ((int)$row->ship_fee === (int)($save->ship_fee ?? $row->ship_fee) && (int)$row->free_ship_over === (int)($save->free_ship_over ?? $row->free_ship_over))
+			{
+				continue;
+			}
+			if (SellerModel::update((int)$row->seller_srl, $save))
+			{
+				$done++;
+			}
+		}
+		$this->add('updated', $done);
+		$this->setMessage(sprintf(lang('commerce.mk_bulk_done'), number_format($done)));
 	}
 
 	public function procCommerceAdminDeleteSeller()

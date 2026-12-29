@@ -325,7 +325,13 @@
 			}
 			return name;
 		}
+		var zoneOff = 0;
+		function zoneHit(i, fee) {
+			zoneOff = Math.max(0, parseInt(extraZones[i].base_off, 10) || 0);
+			return fee;
+		}
 		function zipExtra() {
+			zoneOff = 0;
 			var itemTotalForZone = parseInt(paybox ? (paybox.getAttribute('data-ship-judge-total') || paybox.getAttribute('data-item-total')) : 0, 10) || 0;
 			var stateEl = document.querySelector('input[name="state"]');
 			var buyerRegion = stateEl ? stateEl.value.trim() : '';
@@ -354,10 +360,10 @@
 				if (zoneCountry !== country) continue;
 
 				var zoneRegion = String(extraZones[i].region || '').trim();
-				if (zoneRegion && buyerRegion && zoneRegion.toUpperCase() === buyerRegion.toUpperCase()) return fee;
+				if (zoneRegion && buyerRegion && zoneRegion.toUpperCase() === buyerRegion.toUpperCase()) return zoneHit(i, fee);
 
 				if (country !== baseCountry) {
-					if (!zoneRegion) return fee;
+					if (!zoneRegion) return zoneHit(i, fee);
 					continue;
 				}
 
@@ -365,7 +371,7 @@
 				for (var r = 0; r < regions.length; r++) {
 					var zoneName = regions[r].trim();
 					if (!zoneName) continue;
-					if (region && normRegion(zoneName) === region) return fee;
+					if (region && normRegion(zoneName) === region) return zoneHit(i, fee);
 				}
 				if (!zip) continue;
 
@@ -377,9 +383,9 @@
 						var range = p.split('-');
 						var from = range[0].trim(), to = range[1] ? range[1].trim() : '';
 						var zipNum = parseInt(zip.substring(0, Math.max(from.length, 1)), 10);
-						if (from && to && zipNum >= parseInt(from, 10) && zipNum <= parseInt(to, 10)) return fee;
+						if (from && to && zipNum >= parseInt(from, 10) && zipNum <= parseInt(to, 10)) return zoneHit(i, fee);
 					} else if (zip.indexOf(p) === 0) {
-						return fee;
+						return zoneHit(i, fee);
 					}
 				}
 			}
@@ -392,6 +398,10 @@
 			var shipQuick = !!(shipQuickEl && shipQuickEl.value === 'quick');
 			var shipBase = shipQuick ? 0 : (parseInt(paybox.getAttribute('data-ship-fee'), 10) || 0);
 			var shipExtra = shipQuick ? 0 : toOrderMinor(zipExtra());
+			if (!shipQuick && zoneOff > 0) {
+				shipBase = Math.max(0, shipBase - toOrderMinor(zoneOff)) + shipExtra;
+				shipExtra = 0;
+			}
 			var shipFee = shipBase + shipExtra;
 						var shipEl = document.getElementById('shpSumShip');
 			if (shipEl) shipEl.textContent = shipQuick ? shipQuickLabel : (shipBase > 0 ? '+' + money(shipBase) : shipFreeLabel);

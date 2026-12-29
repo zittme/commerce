@@ -453,37 +453,110 @@ class Delivery
 		return Seller::isOpen() && (Config::getConfig()->zone_fee_each_seller ?? 'N') === 'Y';
 	}
 
-	public static function zoneFees(array $entries, string $zipcode, string $address1, string $country, string $state, string $city, int $listed_total, int $weight = -1): object
+	public static function zoneReplacesBase(): bool
 	{
-		$out = (object)['shop' => 0, 'sellers' => [], 'total' => 0];
-		[$zone_index, $shop_fee] = Cart::extraShipZone($zipcode, $address1, $country, $state, $city, $listed_total, $weight);
-		if ($zone_index < 0)
+		return (Config::getConfig()->ship_zone_combine ?? 'max') === 'replace';
+	}
+
+	protected static function baseFees(array $entries, int $listed_total): array
+	{
+		if (Seller::isOpen())
 		{
-			return $out;
+			return Seller::shipFees($entries);
 		}
+		return [0 => Cart::calcShipFee((object)['items' => $entries, 'item_total' => $listed_total, 'item_total_listed' => $listed_total])];
+	}
+
+	protected static function zoneCharge(int $zone_index, array $zone, array $entries, int $listed_total, int $weight): object
+	{
+		$replace = self::zoneReplacesBase();
+		$region = Cart::zoneFee($zone, $listed_total);
+		$by_weight = Weight::tierFee($zone, $weight);
+		if ($replace)
+		{
+			$shop_fee = $region + (int)$by_weight;
+		}
+		else
+		{
+			$shop_fee = $by_weight !== null ? max($region, $by_weight) : $region;
+		}
+		$bases = $replace ? self::baseFees($entries, $listed_total) : [];
+		$out = (object)['shop' => 0, 'sellers' => [], 'charge' => 0, 'off' => 0, 'total' => 0];
+		$adjust = [];
+		$covered = [];
 		$shop_needed = false;
 		$each = self::zoneFeeEachSeller();
 		foreach (array_keys(self::parcelGroups($entries)) as $seller_srl)
 		{
-			$own = self::zoneFeeFor((int)$seller_srl, $zone_index);
-			if ($own === null && $each && !Seller::isOperator((int)$seller_srl))
+			$seller_srl = (int)$seller_srl;
+			$own = self::zoneFeeFor($seller_srl, $zone_index);
+			if ($own === null && $each && !Seller::isOperator($seller_srl))
 			{
-				if ($shop_fee > 0)
+				$adjust[$seller_srl] = max(0, $shop_fee);
+				if ($replace && $region > 0)
 				{
-					$out->sellers[(int)$seller_srl] = $shop_fee;
+					$out->off += (int)($bases[$seller_srl] ?? 0);
+					$adjust[$seller_srl] -= (int)($bases[$seller_srl] ?? 0);
 				}
+				$out->charge += max(0, $shop_fee);
 			}
 			elseif ($own === null)
 			{
 				$shop_needed = true;
+				$covered[] = $seller_srl;
 			}
-			elseif ($own > 0)
+			else
 			{
-				$out->sellers[(int)$seller_srl] = $own;
+				$charge = $replace ? $own + (int)$by_weight : $own;
+				$adjust[$seller_srl] = $charge;
+				if ($replace && $own > 0)
+				{
+					$out->off += (int)($bases[$seller_srl] ?? 0);
+					$adjust[$seller_srl] -= (int)($bases[$seller_srl] ?? 0);
+				}
+				$out->charge += $charge;
 			}
 		}
-		$out->shop = $shop_needed ? $shop_fee : 0;
+		if ($shop_needed)
+		{
+			$out->shop = $shop_fee;
+			$out->charge += $shop_fee;
+			if ($replace && $region > 0)
+			{
+				foreach ($covered as $seller_srl)
+				{
+					$base = (int)($bases[$seller_srl] ?? 0);
+					if ($base > 0)
+					{
+						$out->off += $base;
+						$adjust[$seller_srl] = ($adjust[$seller_srl] ?? 0) - $base;
+					}
+				}
+			}
+		}
+		$out->sellers = array_filter($adjust, function ($v) { return $v !== 0; });
 		$out->total = $out->shop + array_sum($out->sellers);
+		return $out;
+	}
+
+	public static function zoneFees(array $entries, string $zipcode, string $address1, string $country, string $state, string $city, int $listed_total, int $weight = -1): object
+	{
+		$out = (object)['shop' => 0, 'sellers' => [], 'total' => 0];
+		[$zone_index] = Cart::extraShipZone($zipcode, $address1, $country, $state, $city, $listed_total, $weight);
+		if ($zone_index < 0)
+		{
+			return $out;
+		}
+		$zones = json_decode((string)(Config::getConfig()->ship_extra_zones ?? '[]'), true);
+		$zones = is_array($zones) ? array_values($zones) : [];
+		if (!isset($zones[$zone_index]))
+		{
+			return $out;
+		}
+		$charge = self::zoneCharge((int)$zone_index, (array)$zones[$zone_index], $entries, $listed_total, $weight);
+		$out->shop = $charge->shop;
+		$out->sellers = $charge->sellers;
+		$out->total = $charge->total;
 		return $out;
 	}
 
@@ -497,7 +570,7 @@ class Delivery
 		$zones = is_array($zones) ? array_values($zones) : [];
 		$sellers = array_keys(self::parcelGroups($entries));
 		$each = self::zoneFeeEachSeller();
-		$overridden = $each && count($sellers) > 1;
+		$overridden = self::zoneReplacesBase() || ($each && count($sellers) > 1);
 		foreach ($sellers as $seller_srl)
 		{
 			foreach (array_keys($zones) as $zone_index)
@@ -530,26 +603,12 @@ class Delivery
 		foreach ($zones as $zone_index => $zone)
 		{
 			$zone = (array)$zone;
-			$shop_needed = false;
-			$sum = 0;
-			$shop_zone_fee = Cart::zoneFee($zone, $listed_total, $weight);
-			foreach ($sellers as $seller_srl)
+			$charge = self::zoneCharge((int)$zone_index, $zone, $entries, $listed_total, $weight);
+			$zone['fee'] = $charge->charge;
+			if ($charge->off > 0)
 			{
-				$own = self::zoneFeeFor((int)$seller_srl, (int)$zone_index);
-				if ($own === null && $each && !Seller::isOperator((int)$seller_srl))
-				{
-					$sum += $shop_zone_fee;
-				}
-				elseif ($own === null)
-				{
-					$shop_needed = true;
-				}
-				else
-				{
-					$sum += $own;
-				}
+				$zone['base_off'] = $charge->off;
 			}
-			$zone['fee'] = ($shop_needed ? $shop_zone_fee : 0) + $sum;
 			$zone['tiers'] = [];
 			unset($zone['wtiers']);
 			$zones[$zone_index] = $zone;

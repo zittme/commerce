@@ -113,7 +113,10 @@
 	$ie_ship_fee = $ie_ship_row ? (int)($ie_ship_row->ship_fee ?? 0) : (int)($shop_config->default_ship_fee ?? 0);
 	$ie_free_over = $ie_ship_row ? (int)($ie_ship_row->free_ship_over ?? 0) : (int)($shop_config->free_ship_over ?? 0);
 	$ie_config_ship_url = $ie_console ? getUrl('', 'act', $zmc_entry ?? 'dispCommerceConsole', 'p', 'config_shipping') : getUrl('', 'mid', '', 'p', 'config_shipping', 'module', '', 'act', 'dispCommerceConsole');
-	$ie_sellers_url = $ie_console ? getUrl('', 'act', $zmc_entry ?? 'dispCommerceConsole', 'p', 'sellers') : getUrl('', 'mid', '', 'p', 'sellers', 'module', '', 'act', 'dispCommerceConsole');
+	$ie_seller_q = $ie_ship_other ? (string)($ie_ship_row->shop_name ?? '') : '';
+	$ie_sellers_url = $ie_console ? getUrl('', 'act', $zmc_entry ?? 'dispCommerceConsole', 'p', 'sellers', 'q', $ie_seller_q) : getUrl('', 'mid', '', 'p', 'sellers', 'module', '', 'act', 'dispCommerceConsole', 'q', $ie_seller_q);
+	$ie_link_style = 'color:var(--zmc-brand, #2677e3)';
+	$ie_ship_where_html = $ie_ship_other ? sprintf(escape(lang('commerce.ie_ship_seller_where')), '<a href="' . $ie_sellers_url . '" style="' . $ie_link_style . '">' . escape(lang('commerce.ie_ship_seller_link')) . '</a>', '<a href="' . $ie_config_ship_url . '" style="' . $ie_link_style . '">' . escape(lang('commerce.admin_item_edit_40')) . '</a>') : '';
 	@endphp
 	@php $ie_item_srl = $item ? (int)$item->item_srl : (int)$editor_target_srl; @endphp
 	@php $ie_return = $ie_console ? getNotEncodedUrl('', 'act', $zmc_entry ?? 'dispCommerceConsole', 'p', 'item_edit', 'item_srl', $ie_item_srl) : getNotEncodedUrl('', 'mid', '', 'p', '', 'module', 'admin', 'act', 'dispCommerceAdminItemEdit', 'item_srl', $ie_item_srl); @endphp
@@ -450,7 +453,7 @@
 						<label><input type="radio" name="ship_fee_type" value="free" @if(($ie_form->ship_fee_type ?? '') === 'free') checked @endif /> {{ lang('commerce.admin_item_edit_37') }}</label>
 						<label><input type="radio" name="ship_fee_type" value="fixed" @if(($ie_form->ship_fee_type ?? '') === 'fixed') checked @endif /> {{ lang('commerce.admin_item_edit_38') }}</label>
 					</div>
-					<span class="ie-help">@if ($ie_ship_other){{ sprintf(lang('commerce.ie_ship_seller_note'), (string)($ie_ship_row->shop_name ?? '')) }} <a href="{{ $ie_sellers_url }}" style="color:var(--zmc-brand, #2677e3)">{{ lang('commerce.ie_ship_seller_link') }}</a>{{ lang('commerce.admin_item_edit_41') }}@else{{ lang('commerce.admin_item_edit_39') }} @if ($ie_seller)<a href="{{ getUrl('', 'module', '', 'mid', '', 'act', 'dispCommerceSellerCenter', 'p', 'seller_profile') }}" style="color:var(--zmc-brand, #2677e3)">{{ lang('commerce.sc_menu_shop_info') }}</a>@else<a href="{{ $ie_config_ship_url }}" style="color:var(--zmc-brand, #2677e3)">{{ lang('commerce.admin_item_edit_40') }}</a>@endif{{ lang('commerce.admin_item_edit_41') }}@endif</span>
+					<span class="ie-help">@if ($ie_ship_other){{ sprintf(lang('commerce.ie_ship_seller_note'), (string)($ie_ship_row->shop_name ?? '')) }} {!! $ie_ship_where_html !!}@else{{ lang('commerce.admin_item_edit_39') }} @if ($ie_seller)<a href="{{ getUrl('', 'module', '', 'mid', '', 'act', 'dispCommerceSellerCenter', 'p', 'seller_profile') }}" style="color:var(--zmc-brand, #2677e3)">{{ lang('commerce.sc_menu_shop_info') }}</a>@else<a href="{{ $ie_config_ship_url }}" style="color:var(--zmc-brand, #2677e3)">{{ lang('commerce.admin_item_edit_40') }}</a>@endif{{ lang('commerce.admin_item_edit_41') }}@endif</span>
 				</div>
 				@if (\Zittme\Modules\Commerce\Models\Delivery::enabled())
 				<div>

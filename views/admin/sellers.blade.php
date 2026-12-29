@@ -49,6 +49,22 @@ $mk_default_text = rtrim(rtrim(number_format((float)$mk_default_rate, 2, '.', ''
 .mk-delete form { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0; }
 .mk-delete input[type=text] { flex: 1 1 200px; min-width: 0; max-width: 320px; padding: 5px 8px !important; font-size: 13px !important; }
 .mk-empty { padding: 40px 20px; text-align: center; color: var(--zmc-sub, #7a7f8c); }
+.mk-bulk { margin: 0 0 14px; padding: 12px 16px; border: 1px solid var(--zmc-line, #e6e3dc); border-radius: var(--zmc-r, 6px); background: var(--zmc-surface, #fff); }
+.mk-bulk > summary { cursor: pointer; font-size: 13.5px; font-weight: 700; color: var(--zmc-ink, #232a3b); }
+.mk-bulk > p { margin: 8px 0 10px; }
+.mk-bulk-scope { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin: 0 0 12px; font-size: 13px; }
+.mk-bulk-scope label { display: inline-flex; align-items: center; gap: 6px; margin: 0; color: var(--zmc-ink, #232a3b); }
+.mk-bulk-scope input[type=radio], .mk-card-head .mk-bulk-pick { width: auto; height: auto; margin: 0; }
+.mk-bulk-dlg { width: min(640px, calc(100vw - 32px)); max-height: calc(100vh - 64px); padding: 20px 22px; border: 1px solid var(--zmc-line, #e6e3dc); border-radius: var(--zmc-r, 6px); background: var(--zmc-surface, #fff); color: var(--zmc-ink, #232a3b); box-sizing: border-box; }
+.mk-bulk-dlg::backdrop { background: rgba(0, 0, 0, .45); }
+.mk-bulk-dlg h4 { margin: 0 0 6px; font-size: 15px; }
+.mk-bulk-table { max-height: 50vh; overflow: auto; margin: 12px 0 0; border: 1px solid var(--zmc-line, #e6e3dc); border-radius: 5px; }
+.mk-bulk-table table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.mk-bulk-table th, .mk-bulk-table td { padding: 8px 10px; border-bottom: 1px solid var(--zmc-line, #e6e3dc); text-align: left; vertical-align: top; }
+.mk-bulk-table th { position: sticky; top: 0; background: var(--zmc-side, #efede8); font-weight: 700; }
+.mk-bulk-table s { color: var(--zmc-sub, #7a7f8c); }
+.mk-bulk-table tr.is-same td { color: var(--zmc-sub, #7a7f8c); }
+.mk-bulk-dlg-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
 </style>
 
 <div class="rsva">
@@ -64,6 +80,28 @@ $mk_default_text = rtrim(rtrim(number_format((float)$mk_default_rate, 2, '.', ''
 		<a class="rsva-btn rsva-btn-sm" href="{{ getUrl('', 'module', 'commerce', 'mid', '', 'act', 'dispCommerceAdminExportSellers', 'f_status', $mk_status, 'q', $mk_q) }}" data-zmc-keep>{{ lang('commerce.su_export') }}</a>
 	</nav>
 
+	@if ($mk_is_root && !empty($mk_sellers))
+	<details class="mk-bulk" id="mkBulk">
+		<summary>{{ lang('commerce.mk_bulk_title') }}</summary>
+		<p class="mk-sub">{{ lang('commerce.mk_bulk_help') }}</p>
+		<div class="mk-bulk-scope">
+			<label><input type="radio" name="mk_bulk_scope" value="picked" checked /> {{ lang('commerce.mk_bulk_scope_picked') }} <b id="mkBulkPicked">0</b></label>
+			<label><input type="radio" name="mk_bulk_scope" value="filter" /> {{ $mk_q !== '' || $mk_status !== '' ? lang('commerce.mk_bulk_scope_filter') : lang('commerce.mk_bulk_scope_all') }}</label>
+			<button type="button" class="rsva-btn rsva-btn-sm" id="mkBulkAll">{{ lang('commerce.mk_bulk_pick_page') }}</button>
+		</div>
+		<div class="mk-edit-grid">
+			<label><span>{{ lang('commerce.mk_f_ship_fee') }}</span><input type="text" inputmode="decimal" id="mkBulkFee" placeholder="{{ lang('commerce.mk_bulk_keep') }}" /></label>
+			<label><span>{{ lang('commerce.mk_f_free_over') }}</span><input type="text" inputmode="decimal" id="mkBulkFree" placeholder="{{ lang('commerce.mk_bulk_keep') }}" /></label>
+		</div>
+		<div class="mk-edit-foot"><button type="button" class="rsva-btn rsva-btn-sm rsva-btn-primary" id="mkBulkPreview">{{ lang('commerce.mk_bulk_preview') }}</button></div>
+	</details>
+	<dialog class="mk-bulk-dlg" id="mkBulkDlg" aria-labelledby="mkBulkDlgTitle">
+		<h4 id="mkBulkDlgTitle">{{ lang('commerce.mk_bulk_confirm_title') }}</h4>
+		<p class="mk-sub" id="mkBulkSummary"></p>
+		<div class="mk-bulk-table"><table><thead><tr><th>{{ lang('commerce.mk_bulk_col_shop') }}</th><th>{{ lang('commerce.mk_f_ship_fee') }}</th><th>{{ lang('commerce.mk_f_free_over') }}</th></tr></thead><tbody id="mkBulkRows"></tbody></table></div>
+		<div class="mk-bulk-dlg-foot"><button type="button" class="rsva-btn rsva-btn-sm" id="mkBulkCancel">{{ lang('commerce.mk_bulk_cancel') }}</button><button type="button" class="rsva-btn rsva-btn-sm rsva-btn-primary" id="mkBulkApply">{{ lang('commerce.mk_bulk_apply') }}</button></div>
+	</dialog>
+	@endif
 	@if (!empty($mk_conflicts))
 	<div class="rsva-panel" style="border-color:var(--zmc-bad, #b33a2e)"><p style="margin:0;font-size:13px;color:var(--zmc-bad, #b33a2e)">{{ lang('commerce.su_conflict_title') }} @foreach ($mk_conflicts as $mk_c)<b>{{ $mk_c->shop_id }}</b> ({{ $mk_c->shop_name }})@if (!$loop->last), @endif @endforeach</p></div>
 	@endif
@@ -74,7 +112,7 @@ $mk_default_text = rtrim(rtrim(number_format((float)$mk_default_rate, 2, '.', ''
 		@foreach ($mk_sellers as $s)
 		<div class="mk-card">
 			<div class="mk-card-head">
-				<b>{{ $s->shop_name }}</b>
+				@if ($mk_is_root)<input type="checkbox" class="mk-bulk-pick" value="{{ $s->seller_srl }}" aria-label="{{ $s->shop_name }}" />@endif<b>{{ $s->shop_name }}</b>
 				<span class="mk-badge is-{{ $s->status }}">{{ lang('commerce.mk_st_' . $s->status) }}</span>@if ($s->suspend_until_text !== '')<span class="mk-sub">{{ sprintf(lang('commerce.mk_suspend_until_note'), $s->suspend_until_text) }}</span>@endif
 				<span class="mk-sub">{{ $s->nick_name ?: '#' . $s->member_srl }}@if ($s->user_id) ({{ $s->user_id }})@endif · {{ lang('commerce.mk_applied_at') }} {{ $s->regdate_text }}</span>
 			</div>
@@ -117,7 +155,7 @@ $mk_default_text = rtrim(rtrim(number_format((float)$mk_default_rate, 2, '.', ''
 				</form>
 				@endif
 				@if ($s->status === 'approved')
-				<form action="{{ getUrl('') }}" method="post" onsubmit="return confirm({{ json_encode($s->carry > 0 ? sprintf(lang('commerce.sc_warn_carry_status'), $s->carry_text) : lang('commerce.mk_ask_suspend')) }})">
+				<form action="{{ getUrl('') }}" method="post" data-ask="{{ $s->carry > 0 ? sprintf(lang('commerce.sc_warn_carry_status'), $s->carry_text) : lang('commerce.mk_ask_suspend') }}" onsubmit="return confirm(this.dataset.ask)">
 					<input type="hidden" name="module" value="admin" /><input type="hidden" name="act" value="procCommerceAdminSellerStatus" />
 					<input type="hidden" name="seller_srl" value="{{ $s->seller_srl }}" /><input type="hidden" name="status" value="suspended" />@if ($s->carry > 0)<input type="hidden" name="carry_ok" value="Y" />@endif
 					<input type="text" name="reason" maxlength="250" placeholder="{{ lang('commerce.mk_suspend_reason') }}" />
@@ -178,7 +216,7 @@ $mk_default_text = rtrim(rtrim(number_format((float)$mk_default_rate, 2, '.', ''
 					<p class="mk-sub">{{ sprintf(lang('commerce.mk_msg_delete_blocked'), number_format($s->usage['orders']), number_format($s->usage['settlements'])) }}</p>
 					@else
 					<p class="mk-sub">{{ sprintf(lang('commerce.mk_delete_desc'), number_format($s->usage['items'])) }}</p>
-					<form action="{{ getUrl('') }}" method="post" onsubmit="return confirm({{ json_encode(lang('commerce.mk_ask_delete')) }})">
+					<form action="{{ getUrl('') }}" method="post" data-ask="{{ lang('commerce.mk_ask_delete') }}" onsubmit="return confirm(this.dataset.ask)">
 						<input type="hidden" name="module" value="admin" /><input type="hidden" name="act" value="procCommerceAdminDeleteSeller" />
 						<input type="hidden" name="seller_srl" value="{{ $s->seller_srl }}" />
 						<input type="text" name="confirm_name" required autocomplete="off" placeholder="{{ $s->shop_name }}" aria-label="{{ lang('commerce.mk_delete_type') }}" />
@@ -197,3 +235,68 @@ $mk_default_text = rtrim(rtrim(number_format((float)$mk_default_rate, 2, '.', ''
 	<p class="mk-sub" style="margin-top:14px">{{ sprintf(lang('commerce.mk_rate_hint'), $mk_default_text) }}</p>
 </div>
 @include('_qr')
+@if ($mk_is_root && !empty($mk_sellers))
+<script>
+(function () {
+	var box = document.getElementById('mkBulk');
+	if (!box) return;
+	var dlg = document.getElementById('mkBulkDlg');
+	var picks = function () { return Array.prototype.slice.call(document.querySelectorAll('.mk-bulk-pick')); };
+	var count = function () { document.getElementById('mkBulkPicked').textContent = picks().filter(function (el) { return el.checked; }).length; };
+	picks().forEach(function (el) { el.addEventListener('change', count); });
+	document.getElementById('mkBulkAll').addEventListener('click', function () {
+		var all = picks().every(function (el) { return el.checked; });
+		picks().forEach(function (el) { el.checked = !all; });
+		box.querySelector('input[value="picked"]').checked = true;
+		count();
+	});
+	var pending = '';
+	var params = function () {
+		return {
+			bulk_scope: box.querySelector('input[name="mk_bulk_scope"]:checked').value,
+			seller_srls: picks().filter(function (el) { return el.checked; }).map(function (el) { return el.value; }).join(','),
+			f_status: {!! json_encode($mk_status) !!},
+			q: {!! json_encode($mk_q) !!},
+			bulk_ship_fee: document.getElementById('mkBulkFee').value,
+			bulk_free_over: document.getElementById('mkBulkFree').value
+		};
+	};
+	var cell = function (tr, before, after, same) {
+		var td = document.createElement('td');
+		if (before === after) { td.textContent = before; } else {
+			var s = document.createElement('s'); s.textContent = before;
+			var b = document.createElement('b'); b.textContent = after;
+			td.appendChild(s); td.appendChild(document.createTextNode(' \u2192 ')); td.appendChild(b);
+		}
+		tr.appendChild(td);
+	};
+	document.getElementById('mkBulkPreview').addEventListener('click', function () {
+		exec_json('commerce.procCommerceAdminPreviewSellerShip', params(), function (ret) {
+			var body = document.getElementById('mkBulkRows');
+			body.textContent = '';
+			(ret.rows || []).forEach(function (r) {
+				var tr = document.createElement('tr');
+				if (r.same) tr.className = 'is-same';
+				var th = document.createElement('td'); th.textContent = r.shop_name + ' (' + r.status + ')'; tr.appendChild(th);
+				cell(tr, r.fee_before, r.fee_after);
+				cell(tr, r.free_before, r.free_after);
+				body.appendChild(tr);
+			});
+			document.getElementById('mkBulkSummary').textContent = ret.summary || '';
+			pending = ret.seller_srls || '';
+			if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
+		});
+	});
+	document.getElementById('mkBulkCancel').addEventListener('click', function () { dlg.close ? dlg.close() : dlg.removeAttribute('open'); });
+	document.getElementById('mkBulkApply').addEventListener('click', function () {
+		var p = params();
+		p.seller_srls = pending;
+		this.disabled = true;
+		exec_json('commerce.procCommerceAdminBulkSellerShip', p, function (ret) {
+			if (ret.message) alert(ret.message);
+			location.reload();
+		}, function () { document.getElementById('mkBulkApply').disabled = false; });
+	});
+})();
+</script>
+@endif
